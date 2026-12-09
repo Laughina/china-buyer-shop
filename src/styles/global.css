@@ -1,19 +1,21 @@
 @import "tailwindcss";
-@import "@fontsource/instrument-sans/400.css";
-@import "@fontsource/instrument-sans/500.css";
-@import "@fontsource/instrument-sans/600.css";
-@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/manrope/600.css";
+@import "@fontsource/manrope/700.css";
+@import "@fontsource/manrope/800.css";
 
 @theme {
-  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", Georgia, serif;
-  --color-canvas: #eeeeeb;
-  --color-ink: #1c1d1f;
-  --color-muted: #5c5e62;
-  --color-line: #d7d7d2;
-  --color-card: #f7f7f5;
-  --color-accent: #c2501b;
-  --color-accent-dark: #9a3e14;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Manrope", "Inter", sans-serif;
+  --color-canvas: #f4f5f7;
+  --color-ink: #121417;
+  --color-muted: #5c6570;
+  --color-line: #e6e8ee;
+  --color-card: #ffffff;
+  --color-accent: #e10600;
+  --color-accent-dark: #b10500;
   --color-moss: #0f766e;
   --color-amber: #9a6700;
   --color-sea: #1d4e89;
@@ -22,8 +24,7 @@
 @source "../**/*.{astro,tsx,ts,html}";
 
 @layer base {
-  html { overflow-x: clip; }
-  html { color-scheme: light; }
+  html { overflow-x: clip; color-scheme: light; }
   body {
     margin: 0;
     min-height: 100vh;
@@ -112,43 +113,32 @@
 }
 .chip[aria-current='page'], .chip:hover { background: var(--color-ink); color: white; border-color: var(--color-ink); }
 
-.hero-photo {
-  position: relative;
-  margin-block-start: 1.25rem;
-  min-block-size: min(72vh, 640px);
-  border-radius: 1.4rem;
-  overflow: clip;
-  background: #1c1d1f;
+.hero {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr;
+  gap: 1rem;
+  margin-top: 1.25rem;
 }
-.hero-photo img {
-  width: 100%;
-  height: 100%;
-  min-block-size: min(72vh, 640px);
-  object-fit: cover;
-  object-position: center;
-  display: block;
-}
-.hero-box {
-  position: absolute;
-  inset-block-start: 8%;
-  inset-inline-start: 4%;
-  max-inline-size: 28rem;
-  background: #eeeeeb;
-  color: #1c1d1f;
-  border-radius: 1.1rem;
+.hero-copy, .hero-aside {
+  border-radius: 1.5rem;
   padding: 1.6rem;
+  min-width: 0;
 }
-.hero-box h1 { margin: 0.35rem 0 0; font-weight: 400; font-size: clamp(2.4rem, 4vw, 4.2rem); line-height: 0.98; letter-spacing: -0.016em; }
-.hero-box p { max-inline-size: 36ch; }
-.hero-photo[data-enter] .hero-box { animation: hero-in 0.7s ease both; }
-@keyframes hero-in { from { opacity: 0; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
+.hero-copy {
+  background:
+    radial-gradient(600px 220px at 100% 0%, rgba(225, 6, 0, 0.18), transparent 55%),
+    linear-gradient(160deg, #1a1d22, #2a1214 70%);
+  color: white;
+}
+.hero-copy h1 { margin: 0.4rem 0 0; font-size: clamp(2rem, 4vw, 3.4rem); line-height: 0.98; max-width: 12ch; }
+.hero-copy p { color: rgba(255,255,255,0.78); max-width: 38rem; }
 .eyebrow {
   margin: 0;
   text-transform: uppercase;
   letter-spacing: 0.14em;
-  font-size: 0.8rem;
-  font-weight: 650;
-  color: #6f2e0e;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #ffb4b0;
 }
 .hero-aside {
   background: white;
@@ -175,8 +165,7 @@
 }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 .btn-primary { background: var(--color-accent); color: white; }
-.btn-primary:hover { background: var(--color-accent-dark); translate: 0 -1px; }
-.btn:active { translate: 0 1px; }
+.btn-primary:hover { background: var(--color-accent-dark); }
 .btn-ghost { background: white; border-color: var(--color-line); }
 .btn-ghost:hover { border-color: #cfd3da; }
 .btn-small { min-height: 44px; padding: 0.4rem 0.85rem; font-size: 0.9rem; }
@@ -225,15 +214,9 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  container-type: inline-size;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 420px;
-  transition: translate 0.2s ease, box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
-.card:hover { translate: 0 -2px; box-shadow: 0 16px 40px rgba(28, 29, 31, 0.08); }
-@container (max-width: 220px) {
-  .card .clamp { display: none; }
-}
+.card:hover { transform: translateY(-3px); box-shadow: 0 16px 40px rgba(18, 20, 23, 0.08); }
 .card-photo {
   aspect-ratio: 1;
   width: 100%;
@@ -242,7 +225,7 @@
   display: block;
   transition: transform 0.45s ease;
 }
-.card:hover .card-photo { scale: 1.03; }
+.card:hover .card-photo { transform: scale(1.04); }
 .card a { overflow: hidden; }
 .card-body { padding: 0.9rem 1rem 1rem; display: grid; gap: 0.4rem; min-width: 0; }
 .card h2, .card h3 { margin: 0; font-size: 1.02rem; overflow-wrap: anywhere; }
@@ -253,7 +236,7 @@
 
 .pager { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; padding-bottom: 2rem; }
 .pager a, .pager span { font-weight: 700; }
-.disabled { color: #4e5156; }
+.disabled { color: #5c6570; }
 
 .product-layout {
   display: grid;
@@ -374,9 +357,20 @@
 .steps .done { background: #e5f6f3; color: #0f766e; }
 .success-panel { margin: 1.5rem auto; max-width: 36rem; }
 
-.drawer-root { position: fixed; inset: 0; background: rgba(18, 20, 23, 0.4); z-index: 30; display: flex; justify-content: flex-end; }
-.drawer, dialog.drawer { width: min(420px, 100%); background: white; height: 100%; max-height: 100%; margin: 0 0 0 auto; padding: 1rem; overflow: auto; border: 0; box-shadow: -12px 0 40px rgba(0,0,0,0.12); }
-dialog.drawer::backdrop { background: rgba(28, 29, 31, 0.45); }
+.drawer-root { position: fixed; inset: 0; z-index: 80; background: rgba(18, 20, 23, 0.45); }
+.drawer {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-end: 0;
+  z-index: 81;
+  width: min(420px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  background: white;
+  padding: 1rem;
+  box-shadow: -12px 0 40px rgba(0, 0, 0, 0.12);
+}
 .drawer-head { display: flex; justify-content: space-between; align-items: center; }
 .drawer-line { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); gap: 0.7rem; }
 .drawer-line img { width: 4.5rem; height: 4.5rem; object-fit: cover; border-radius: 0.7rem; }
@@ -388,9 +382,7 @@ dialog.drawer::backdrop { background: rgba(28, 29, 31, 0.45); }
 .admin-top { display: flex; justify-content: space-between; gap: 0.75rem; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
 
 @media (max-width: 860px) {
-  .hero-box { position: static; max-inline-size: none; }
-  .hero-photo img { min-block-size: 42svh; }
-  .product-layout, .split, .admin-shell, .two { grid-template-columns: 1fr; }
+  .hero, .product-layout, .split, .admin-shell, .two { grid-template-columns: 1fr; }
   .side { position: static; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); display: grid; }
   .admin-shell { display: block; }
   .brand-note { display: none; }

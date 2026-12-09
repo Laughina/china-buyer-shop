@@ -29,7 +29,7 @@ function harden(response: Response, pathname: string) {
   response.headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
   response.headers.set('X-Frame-Options', 'DENY');
   response.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
-  if (pathname.startsWith('/_astro') || pathname.startsWith('/media/') || pathname.startsWith('/photos/')) {
+  if (pathname.startsWith('/_astro') || pathname.startsWith('/media/')) {
     response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   }
   return response;
@@ -37,7 +37,7 @@ function harden(response: Response, pathname: string) {
 
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, search } = context.url;
-  if (pathname.startsWith('/_astro') || pathname.startsWith('/media/') || pathname.startsWith('/photos/') || pathname === '/favicon.svg') {
+  if (pathname.startsWith('/_astro') || pathname.startsWith('/media/') || pathname === '/favicon.svg') {
     return harden(await next(), pathname);
   }
 

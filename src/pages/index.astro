@@ -34,21 +34,18 @@ function catHref(name: string) {
 ---
 
 <BaseLayout title="Каталог">
-  <section class="hero-photo" data-enter>
-    <img
-      src="/photos/hero.webp"
-      alt="Светильники в высоком зале"
-      width="1400"
-      height="1400"
-      fetchpriority="high"
-      decoding="async"
-    />
-    <div class="hero-box">
+  <section class="hero">
+    <div class="hero-copy">
       <p class="eyebrow">Байер · Китай</p>
       <h1>Товары без переписки</h1>
       <p>Выберите позицию, оставьте имя и контакт. Заказ сразу появляется в кабинете байера.</p>
       <a class="btn btn-primary" href="#catalog">Смотреть каталог</a>
     </div>
+    <aside class="hero-aside">
+      <span class="muted">На витрине</span>
+      <div class="stat-num">{result.total}</div>
+      <p class="muted">Страница {result.page} из {result.pages}. В списке — уменьшенные фото, страница подгружается целиком с сервера.</p>
+    </aside>
   </section>
   <nav class="chips" aria-label="Категории">
     <a class="chip" href={catHref('')} aria-current={category ? undefined : 'page'}>Все</a>
@@ -82,13 +79,14 @@ function catHref(name: string) {
                   <img
                     class="card-photo"
                     src={thumb}
-                    srcset={full ? `${thumb} 480w, ${full} 1200w` : undefined}
+                    srcset={full ? `${thumb} 480w, ${full} 1100w` : undefined}
                     sizes="(max-width: 700px) 100vw, 280px"
                     alt={product.name}
                     width="480"
                     height="480"
-                    loading={index < 2 ? 'eager' : 'lazy'}
+                    loading={index === 0 ? 'eager' : 'lazy'}
                     decoding="async"
+                    fetchpriority={index === 0 ? 'high' : undefined}
                   />
                 ) : (
                   <div class="card-photo" role="img" aria-label="Нет фото" />
