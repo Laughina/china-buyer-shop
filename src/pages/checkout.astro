@@ -1,0 +1,10 @@
+---
+import CheckoutForm from '../components/CheckoutForm';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Оформление заказа">
+  <div style="padding: 1.2rem 0 2rem;">
+    <CheckoutForm client:load />
+  </div>
+</BaseLayout>

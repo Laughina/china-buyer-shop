@@ -1,0 +1,50 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import CartLink from '../components/CartLink';
+
+const { title, description = 'Товары из Китая от байера. Каталог, корзина и заказы без регистрации.' } = Astro.props;
+const user = Astro.locals.user;
+const path = Astro.url.pathname;
+---
+
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — Лотос</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#content">К содержимому</a>
+    <noscript>
+      <p class="noscript">Каталог открывается и без JavaScript. Корзина и загрузка фото работают со включённым скриптом.</p>
+    </noscript>
+    <header class="site-header">
+      <div class="shell header-row">
+        <a class="brand" href="/">
+          <Logo />
+          <span>
+            <span class="brand-name">Лотос</span>
+            <span class="brand-note">товары из Китая</span>
+          </span>
+        </a>
+        <nav class="nav" aria-label="Основное меню">
+          <a href="/" aria-current={path === '/' ? 'page' : undefined}>Каталог</a>
+          <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус заказа</a>
+          <CartLink client:load />
+          {user ? <a href="/admin">Кабинет</a> : <a href="/login">Войти</a>}
+        </nav>
+      </div>
+    </header>
+    <main id="content" class="shell">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="shell">
+        Учебный магазин байера. Оплата на сайте не принимается: после заказа с вами свяжутся по указанному контакту.
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+---
+import AddToCart from '../../components/AddToCart';
+import Gallery from '../../components/Gallery';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDb } from '../../lib/db';
+import { formatPrice } from '../../lib/format';
+import { publicVariant } from '../../lib/images';
+import { resolveStorefrontProduct } from '../../lib/products';
+
+const slug = Astro.params.slug ?? '';
+const resolved = await resolveStorefrontProduct(getDb(), slug, Astro.locals.user);
+const product = resolved.product;
+if (!product) Astro.response.status = 404;
+
+const images = (product?.images ?? []).map((image) => ({
+  thumbUrl: publicVariant(image.fileKey, 'thumb'),
+  fullUrl: publicVariant(image.fileKey, 'full'),
+}));
+const cover = product?.images.find((image) => image.isCover) ?? product?.images[0];
+---
+
+<BaseLayout title={product ? product.name : 'Товар не найден'}>
+  {product ? (
+    <article class="product-layout">
+      <Gallery client:load images={images} alt={product.name} />
+      <div class="stack">
+        <a href="/">← Каталог</a>
+        {resolved.hiddenPreview ? (
+          <div class="banner banner-warn">
+            Товар скрыт. Покупатели его не видят и не могут заказать.
+            <a href={`/admin/products/${product.id}`}> Открыть в кабинете</a>
+          </div>
+        ) : null}
+        <div class="article">{product.article}</div>
+        <h1 style="margin:0; letter-spacing:-0.04em; font-size:clamp(1.7rem, 3vw, 2.4rem);">{product.name}</h1>
+        <div class="price" style="font-size:1.6rem;">{formatPrice(product.price)}</div>
+        {product.description ? <p class="prose">{product.description}</p> : null}
+        <AddToCart
+          client:load
+          product={{
+            id: product.id,
+            article: product.article,
+            name: product.name,
+            price: product.price,
+            image: cover ? publicVariant(cover.fileKey, 'thumb') : null,
+          }}
+        />
+      </div>
+    </article>
+  ) : (
+    <div class="empty">
+      <h1>Товар не найден</h1>
+      <p class="muted">Его нет на витрине: ссылка устарела или карточка ещё скрыта.</p>
+      <a class="btn btn-primary" href="/">В каталог</a>
+    </div>
+  )}
+</BaseLayout>

@@ -1,0 +1,55 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getDb } from '../../lib/db';
+import { formatDate, formatPrice, statusLabel } from '../../lib/format';
+import { getOrderByNumber, toPublicOrder } from '../../lib/orders';
+
+const raw = Astro.params.number ?? '';
+const record = await getOrderByNumber(getDb(), raw);
+if (!record) Astro.response.status = 404;
+const order = record ? toPublicOrder(record) : null;
+const created = Astro.url.searchParams.get('created') === '1';
+
+const badge =
+  order?.status === 'new' ? 'badge badge-amber' : order?.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss';
+---
+
+<BaseLayout title={order ? `Заказ ${order.number}` : 'Заказ не найден'}>
+  {order ? (
+    <div class="stack" style="padding: 1.2rem 0 2rem;">
+      {created ? (
+        <div class="banner banner-ok">
+          Заказ принят. Сохраните номер <strong>{order.number}</strong> — по нему можно проверить статус без регистрации.
+        </div>
+      ) : null}
+      <div class="panel stack">
+        <div class="actions">
+          <h1 style="margin:0;">Заказ {order.number}</h1>
+          <span class={badge}>{statusLabel(order.status)}</span>
+        </div>
+        <p class="muted">{formatDate(order.createdAt)} · {order.customerName}</p>
+        <div class="stack">
+          {order.items.map((item) => (
+            <div>
+              <strong>{item.name}</strong>
+              <div class="muted">
+                {item.quantity} × {formatPrice(item.price)} = {formatPrice(item.lineTotal)} · цена на момент покупки
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="total-row">
+          <span>Итого</span>
+          <span>{formatPrice(order.total)}</span>
+        </div>
+        <p class="muted">Сумма зафиксирована. Если байер изменит цену в каталоге, этот заказ не пересчитается.</p>
+      </div>
+      <a href="/order">Проверить другой номер</a>
+    </div>
+  ) : (
+    <div class="empty">
+      <h1>Заказ не найден</h1>
+      <a class="btn btn-primary" href="/order">Проверить номер</a>
+    </div>
+  )}
+</BaseLayout>

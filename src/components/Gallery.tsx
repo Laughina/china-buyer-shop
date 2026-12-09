@@ -1,0 +1,32 @@
+import { useState } from 'react';
+
+type Photo = { thumbUrl: string; fullUrl: string };
+
+export default function Gallery({ images, alt }: { images: Photo[]; alt: string }) {
+  const [active, setActive] = useState(0);
+  const current = images[active] ?? images[0];
+  if (!current) {
+    return <div className="gallery-main" role="img" aria-label="Нет фотографии" />;
+  }
+
+  return (
+    <div>
+      <img className="gallery-main" src={current.fullUrl} alt={alt} width="1400" height="1400" />
+      {images.length > 1 ? (
+        <div className="thumbs">
+          {images.map((image, index) => (
+            <button
+              key={image.fullUrl}
+              type="button"
+              aria-label={`Фото ${index + 1}`}
+              aria-current={index === active}
+              onClick={() => setActive(index)}
+            >
+              <img src={image.thumbUrl} alt="" width="480" height="480" loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}

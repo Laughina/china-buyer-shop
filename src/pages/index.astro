@@ -1,0 +1,94 @@
+---
+import AddToCart from '../components/AddToCart';
+import Pagination from '../components/Pagination.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { CATALOG_PAGE_SIZE } from '../lib/constants';
+import { getDb } from '../lib/db';
+import { formatPrice, pageFromQuery } from '../lib/format';
+import { publicVariant } from '../lib/images';
+import { listPublished } from '../lib/products';
+
+const rawQuery = Astro.url.searchParams.get('q') ?? '';
+const page = pageFromQuery(Astro.url.searchParams.get('page'));
+const result = await listPublished(getDb(), { page, pageSize: CATALOG_PAGE_SIZE, q: rawQuery });
+
+function hrefFor(nextPage: number) {
+  const params = new URLSearchParams();
+  if (rawQuery.trim()) params.set('q', rawQuery.trim());
+  if (nextPage > 1) params.set('page', String(nextPage));
+  const query = params.toString();
+  return query ? `/?${query}` : '/';
+}
+---
+
+<BaseLayout title="Каталог">
+  <section class="hero">
+    <div>
+      <h1>Товары из Китая без переписки</h1>
+      <p>Выберите позицию, положите её в корзину и оставьте имя с контактом. Байер увидит заказ в кабинете и напишет вам.</p>
+    </div>
+    <form class="search" action="/" method="get">
+      <label class="label" style="flex: 1 1 16rem;">
+        Поиск по названию или артикулу
+        <input class="input" type="search" name="q" value={rawQuery} placeholder="термокружка или MUG-350" />
+      </label>
+      <button class="btn btn-primary" type="submit">Найти</button>
+    </form>
+  </section>
+
+  {result.total === 0 ? (
+    <div class="empty">
+      <h2>Ничего не нашлось</h2>
+      <p class="muted">Попробуйте другое слово или откройте весь каталог.</p>
+      <a class="btn btn-ghost" href="/">Сбросить поиск</a>
+    </div>
+  ) : (
+    <>
+      <p class="muted">{result.total} товаров · страница {result.page} из {result.pages}</p>
+      <div class="grid-cards">
+        {result.items.map((product, index) => {
+          const cover = product.images[0];
+          const thumb = cover ? publicVariant(cover.fileKey, 'thumb') : null;
+          return (
+            <article class="card">
+              <a href={`/product/${product.slug}`}>
+                {thumb ? (
+                  <img
+                    class="card-photo"
+                    src={thumb}
+                    alt={product.name}
+                    width="480"
+                    height="480"
+                    loading={index < 4 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    fetchpriority={index === 0 ? 'high' : 'auto'}
+                  />
+                ) : (
+                  <div class="card-photo" role="img" aria-label="Нет фото" />
+                )}
+              </a>
+              <div class="card-body">
+                <div class="article">{product.article}</div>
+                <h2><a href={`/product/${product.slug}`}>{product.name}</a></h2>
+                {product.description ? <p class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;">{product.description}</p> : null}
+                <div class="price">{formatPrice(product.price)}</div>
+                <AddToCart
+                  client:visible
+                  compact
+                  product={{
+                    id: product.id,
+                    article: product.article,
+                    name: product.name,
+                    price: product.price,
+                    image: thumb,
+                  }}
+                />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <Pagination page={result.page} pages={result.pages} hrefFor={hrefFor} />
+    </>
+  )}
+</BaseLayout>

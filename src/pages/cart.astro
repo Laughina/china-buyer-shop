@@ -1,0 +1,10 @@
+---
+import CartView from '../components/CartView';
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Корзина">
+  <div style="padding: 1.2rem 0 2rem;">
+    <CartView client:load />
+  </div>
+</BaseLayout>

@@ -1,0 +1,76 @@
+---
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { getDb } from '../lib/db';
+import { roleLabel } from '../lib/format';
+import { countNewOrders } from '../lib/orders';
+
+const { title } = Astro.props;
+const user = Astro.locals.user;
+if (!user) return Astro.redirect('/login');
+const fresh = await countNewOrders(getDb());
+const path = Astro.url.pathname;
+const denied = Astro.url.searchParams.get('denied') === '1';
+
+function current(href: string) {
+  return path === href || path.startsWith(`${href}/`) ? 'page' : undefined;
+}
+---
+
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} — кабинет Лотос</title>
+    <link rel="icon" href="/favicon.svg" />
+  </head>
+  <body>
+    <a class="skip" href="#content">К содержимому</a>
+    <header class="site-header">
+      <div class="shell header-row">
+        <a class="brand" href="/admin">
+          <Logo />
+          <span>
+            <span class="brand-name">Кабинет</span>
+            <span class="brand-note">{user.name} · {roleLabel(user.role)}</span>
+          </span>
+        </a>
+        <nav class="nav">
+          <a href="/">На витрину</a>
+          <form method="post" action="/api/auth/logout">
+            <button class="btn btn-ghost btn-small" type="submit">Выйти</button>
+          </form>
+        </nav>
+      </div>
+    </header>
+    <div class="shell admin-shell">
+      <aside class="side" aria-label="Разделы кабинета">
+        <a href="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Обзор</a>
+        <a href="/admin/orders" aria-current={current('/admin/orders')}>
+          Заказы
+          {fresh > 0 ? <span class="badge-count">{fresh}</span> : null}
+        </a>
+        {user.role === 'admin' ? (
+          <>
+            <a href="/admin/products" aria-current={current('/admin/products')}>Товары</a>
+            <a href="/admin/import" aria-current={current('/admin/import')}>Импорт Excel</a>
+            <a href="/admin/staff" aria-current={current('/admin/staff')}>Сотрудники</a>
+          </>
+        ) : null}
+      </aside>
+      <div id="content">
+        {denied ? (
+          <div class="banner banner-bad" style="margin-bottom: 0.8rem;">
+            Это действие доступно только администратору. Оператор работает с заказами.
+          </div>
+        ) : null}
+        {user.role === 'operator' ? (
+          <div class="banner" style="margin-bottom: 0.8rem;">
+            Вы вошли как оператор: можно менять статусы заказов. Товары, цены и сотрудников ведёт администратор.
+          </div>
+        ) : null}
+        <slot />
+      </div>
+    </div>
+  </body>
+</html>
