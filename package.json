@@ -3,35 +3,49 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
     "setup": "node scripts/ensure-env.mjs && prisma generate && prisma migrate deploy && tsx prisma/seed.ts",
+    "seed:full": "node scripts/ensure-env.mjs && prisma generate && prisma migrate deploy && tsx prisma/seed.ts --full",
     "test": "vitest run",
     "postinstall": "prisma generate"
+  },
+  "allowScripts": {
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "prisma": true,
+    "esbuild": true,
+    "sharp": true,
+    "fsevents": true
   },
   "dependencies": {
     "@astrojs/node": "^11.1.15",
     "@astrojs/react": "^7.1.9",
+    "@fontsource/inter": "^5.2.8",
     "@fontsource/manrope": "^5.3.2",
     "@prisma/client": "6.19.3",
     "@tailwindcss/vite": "^4.1.17",
     "astro": "^7.4.14",
     "exceljs": "^4.4.0",
+    "lucide-react": "^0.562.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
-    "sharp": "^0.34.5",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.1.17"
   },
   "devDependencies": {
     "@types/node": "^22.19.1",
-    "oxc-transform-react": "0.156.0",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
+    "oxc-transform-react": "0.156.0",
     "prisma": "6.19.3",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }
