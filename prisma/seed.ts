@@ -140,9 +140,11 @@ async function main() {
         searchBlob: normalizeSearch(`${item.article} ${item.name} ${item.category}`),
       },
     });
-    for (let index = 0; index < item.photos; index += 1) {
-      const png = await drawProduct(item.article, item.kind, index);
-      const processed = await processUpload(png);
+    const photoFile = path.join(process.cwd(), 'public', 'photos', `${item.article}.webp`);
+    const shots = fs.existsSync(photoFile) ? 1 : item.photos;
+    for (let index = 0; index < shots; index += 1) {
+      const source = fs.existsSync(photoFile) ? fs.readFileSync(photoFile) : await drawProduct(item.article, item.kind, index);
+      const processed = await processUpload(source);
       const fileKey = newFileKey();
       await saveVariants(fileKey, processed);
       await db.productImage.create({

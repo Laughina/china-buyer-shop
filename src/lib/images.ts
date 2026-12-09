@@ -77,8 +77,8 @@ export async function processUpload(buffer: Buffer): Promise<{ thumb: Buffer; fu
     .toBuffer();
   const full = await sharp(buffer)
     .rotate()
-    .resize(1400, 1400, { fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 82 })
+    .resize(1100, 1100, { fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 70 })
     .toBuffer();
   return { thumb, full };
 }

@@ -215,10 +215,8 @@ async function downloadImage(url: string): Promise<Buffer> {
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
     throw new ImageError('ссылка на фото должна начинаться с http:// или https://');
   }
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8000);
   try {
-    const response = await fetch(url, { signal: controller.signal, redirect: 'follow' });
+    const response = await fetch(url, { signal: AbortSignal.timeout(8000), redirect: 'follow' });
     if (!response.ok) throw new ImageError(`фото не скачалось (HTTP ${response.status})`);
     const length = Number(response.headers.get('content-length') || 0);
     if (length > MAX_IMAGE_BYTES) throw new ImageError('фото больше 5 МБ');
@@ -228,8 +226,6 @@ async function downloadImage(url: string): Promise<Buffer> {
   } catch (error) {
     if (error instanceof ImageError) throw error;
     throw new ImageError('не удалось скачать фото');
-  } finally {
-    clearTimeout(timer);
   }
 }
 

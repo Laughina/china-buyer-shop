@@ -11,7 +11,7 @@ export default function Gallery({ images, alt }: { images: Photo[]; alt: string 
 
   return (
     <div>
-      <img className="gallery-main" src={current.fullUrl} alt={alt} width="1400" height="1400" />
+      <img className="gallery-main" src={current.fullUrl} alt={alt} width="1400" height="1400" fetchPriority="high" decoding="async" />
       {images.length > 1 ? (
         <div className="thumbs">
           {images.map((image, index) => (
