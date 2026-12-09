@@ -34,7 +34,7 @@ describe('сценарий защиты: цена и история заказа
     expect(first.ok).toBe(true);
     if (!first.ok) return;
     expect(first.total).toBe(1580);
-    expect(first.orderNumber).toBe('LT-0001');
+    expect(first.orderNumber).toMatch(/^LT-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
 
     await db.product.update({ where: { id: product.id }, data: { price: 890 } });
 
@@ -60,6 +60,7 @@ describe('сценарий защиты: цена и история заказа
     expect(second.ok).toBe(true);
     if (!second.ok) return;
     expect(second.total).toBe(1780);
+    expect(second.orderNumber).not.toBe(first.orderNumber);
 
     const old = await db.order.findUnique({ where: { number: first.orderNumber }, include: { items: true } });
     expect(old?.total).toBe(1580);

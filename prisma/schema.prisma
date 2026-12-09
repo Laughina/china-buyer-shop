@@ -27,6 +27,8 @@ model Product {
   name        String
   description String
   price       Int
+  /// Группа на витрине: Электроника, Дом, Кухня и т.д. Пустая строка — без группы.
+  category    String         @default("")
   published   Boolean        @default(false)
   /// Нижний регистр артикула и названия. SQLite иначе не ищет по-русски.
   searchBlob  String         @default("")

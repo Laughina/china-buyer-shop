@@ -27,6 +27,18 @@ export type PlaceOrderResult =
 
 type MergedLine = { productId: number; quantity: number; expectedPrice: number };
 
+const ORDER_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Случайный номер вроде LT-K7M2Q9PX: по нему нельзя перебрать чужие заказы. */
+export function makeOrderNumber(): string {
+  const bytes = randomBytes(8);
+  let body = '';
+  for (let index = 0; index < 8; index += 1) {
+    body += ORDER_ALPHABET[bytes[index]! % ORDER_ALPHABET.length];
+  }
+  return `LT-${body}`;
+}
+
 export function isOrderStatus(value: string): value is OrderStatus {
   return (ORDER_STATUSES as readonly string[]).includes(value);
 }
@@ -79,7 +91,7 @@ export async function placeOrder(
 
     const order = await tx.order.create({
       data: {
-        number: `TEMP-${randomBytes(6).toString('hex')}`,
+        number: makeOrderNumber(),
         customerName: name,
         contact,
         status: 'new',
@@ -96,8 +108,7 @@ export async function placeOrder(
         },
       },
     });
-    const number = `LT-${String(order.id).padStart(4, '0')}`;
-    return tx.order.update({ where: { id: order.id }, data: { number } });
+    return order;
   });
 
   if ('needsConfirmation' in saved) return saved;
@@ -191,7 +202,7 @@ export async function getOrderById(db: Db, id: number) {
 
 export async function getOrderByNumber(db: Db, number: string) {
   const normalized = number.trim().toUpperCase();
-  if (!/^LT-\d{4}$/.test(normalized)) return null;
+  if (!/^LT-[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/.test(normalized)) return null;
   return db.order.findUnique({ where: { number: normalized }, include: { items: { orderBy: { id: 'asc' } } } });
 }
 

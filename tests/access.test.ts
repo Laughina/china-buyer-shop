@@ -5,7 +5,7 @@ describe('права на закрытые адреса', () => {
   it('пускает гостя на витрину и не пускает в кабинет', () => {
     expect(authorize('/', null)).toEqual({ kind: 'allow' });
     expect(authorize('/product/termokruzhka', null)).toEqual({ kind: 'allow' });
-    expect(authorize('/order/LT-0001', null)).toEqual({ kind: 'allow' });
+    expect(authorize('/order/LT-K7M2Q9PX', null)).toEqual({ kind: 'allow' });
     expect(authorize('/admin', null)).toEqual({ kind: 'login' });
     expect(authorize('/admin/orders/3', null)).toEqual({ kind: 'login' });
     expect(authorize('/api/admin/orders/3', null)).toEqual({ kind: 'login' });

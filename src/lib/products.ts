@@ -180,11 +180,13 @@ const coverInclude = {
   images: { orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }], take: 1 },
 };
 
-export async function listPublished(db: Db, opts: { page: number; pageSize: number; q: string }) {
+export async function listPublished(db: Db, opts: { page: number; pageSize: number; q: string; category?: string }) {
   const page = opts.page > 0 ? opts.page : 1;
   const q = searchNeedle(opts.q);
+  const category = (opts.category ?? '').trim();
   const where = {
     published: true,
+    ...(category ? { category } : {}),
     ...(q ? { searchBlob: { contains: q } } : {}),
   };
   const total = await db.product.count({ where });
