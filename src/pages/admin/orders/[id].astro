@@ -1,0 +1,70 @@
+---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../lib/db';
+import { formatDate, formatPrice, statusLabel } from '../../../lib/format';
+import { getOrderById } from '../../../lib/orders';
+
+const id = Number(Astro.params.id);
+const order = Number.isInteger(id) ? await getOrderById(getDb(), id) : null;
+if (!order) Astro.response.status = 404;
+const error = Astro.url.searchParams.get('error');
+const saved = Astro.url.searchParams.get('saved') === '1';
+const statuses = [
+  { id: 'new', label: 'Новый' },
+  { id: 'progress', label: 'В работе' },
+  { id: 'done', label: 'Выполнен' },
+];
+---
+
+<AdminLayout title={order ? order.number : 'Заказ'}>
+  {order ? (
+    <div class="stack">
+      <a href="/admin/orders">← Все заказы</a>
+      <div class="panel stack">
+        <div class="actions">
+          <h1 style="margin:0;">Заказ {order.number}</h1>
+          <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
+        </div>
+        <p class="muted" style="margin:0;">{formatDate(order.createdAt)}</p>
+        {saved ? <div class="banner banner-ok">Статус сохранён. Он не сбросится после обновления страницы.</div> : null}
+        {error ? <div class="banner banner-bad">{error}</div> : null}
+        <div class="banner">
+          <div class="article">Контакт покупателя</div>
+          <strong style="overflow-wrap:anywhere;">{order.customerName}</strong>
+          <div style="overflow-wrap:anywhere;">{order.contact}</div>
+        </div>
+        <div class="stack">
+          {order.items.map((item) => (
+            <div>
+              <strong>{item.name}</strong>
+              <div class="article">{item.article}</div>
+              <div class="muted">
+                {item.quantity} × {formatPrice(item.price)} = {formatPrice(item.lineTotal)}. Цена на момент покупки.
+              </div>
+            </div>
+          ))}
+        </div>
+        <div class="total-row">
+          <span>Итого</span>
+          <span>{formatPrice(order.total)}</span>
+        </div>
+        <p class="muted">Сумма записана в заказ. Изменение цены в каталоге на неё не влияет.</p>
+        <div class="actions" aria-label="Статус заказа">
+          {statuses.map((status) => (
+            <form method="post" action={`/api/admin/orders/${order.id}`}>
+              <input type="hidden" name="status" value={status.id} />
+              <button class={order.status === status.id ? 'btn btn-primary' : 'btn btn-ghost'} type="submit">
+                {status.label}
+              </button>
+            </form>
+          ))}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div class="empty">
+      <h1>Заказ не найден</h1>
+      <a href="/admin/orders">К списку</a>
+    </div>
+  )}
+</AdminLayout>

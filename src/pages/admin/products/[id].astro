@@ -1,0 +1,39 @@
+---
+import ProductForm from '../../../components/ProductForm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { getDb } from '../../../lib/db';
+import { publicVariant } from '../../../lib/images';
+import { getProductById } from '../../../lib/products';
+
+const id = Number(Astro.params.id);
+const product = Number.isInteger(id) ? await getProductById(getDb(), id) : null;
+if (!product) Astro.response.status = 404;
+const cover = product?.images.find((image) => image.isCover) ?? product?.images[0];
+---
+
+<AdminLayout title={product ? product.name : 'Товар'}>
+  {product ? (
+    <ProductForm
+      client:load
+      mode="edit"
+      productId={product.id}
+      initial={{
+        article: product.article,
+        name: product.name,
+        description: product.description,
+        price: String(product.price),
+        published: product.published,
+        coverId: cover?.id ?? null,
+        images: product.images.map((image) => ({
+          id: image.id,
+          thumbUrl: publicVariant(image.fileKey, 'thumb'),
+        })),
+      }}
+    />
+  ) : (
+    <div class="empty">
+      <h1>Товар не найден</h1>
+      <a href="/admin/products">К списку</a>
+    </div>
+  )}
+</AdminLayout>

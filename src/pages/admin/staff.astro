@@ -1,0 +1,51 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDb } from '../../lib/db';
+import { roleLabel } from '../../lib/format';
+
+const users = await getDb().user.findMany({ orderBy: { id: 'asc' } });
+const error = Astro.url.searchParams.get('error');
+const ok = Astro.url.searchParams.get('ok');
+---
+
+<AdminLayout title="Сотрудники">
+  <div class="split">
+    <section class="stack">
+      <h1>Сотрудники</h1>
+      {ok === '1' ? <div class="banner banner-ok">Оператор создан. Он входит своей почтой и паролем.</div> : null}
+      {ok === 'deleted' ? <div class="banner banner-ok">Оператор удалён. Его сессия больше не откроет кабинет.</div> : null}
+      {error ? <div class="banner banner-bad">{error}</div> : null}
+      {users.map((user) => (
+        <article class="panel">
+          <strong>{user.name}</strong>
+          <div style="overflow-wrap:anywhere;">{user.email}</div>
+          <div class="actions" style="margin-top:0.6rem;">
+            <span class="badge">{roleLabel(user.role)}</span>
+            {user.role === 'operator' ? (
+              <form method="post" action={`/api/admin/staff/${user.id}`} onsubmit="return confirm('Удалить оператора?')">
+                <button class="btn btn-danger btn-small" type="submit">Удалить</button>
+              </form>
+            ) : null}
+          </div>
+        </article>
+      ))}
+    </section>
+    <form class="panel form-grid" method="post" action="/api/admin/staff">
+      <h2>Новый оператор</h2>
+      <p class="muted">Оператор видит заказы и меняет статусы. Каталог и цены ему закрыты на сервере.</p>
+      <label class="label">
+        Имя
+        <input class="input" name="name" required />
+      </label>
+      <label class="label">
+        Почта
+        <input class="input" type="email" name="email" required />
+      </label>
+      <label class="label">
+        Пароль
+        <input class="input" type="text" name="password" minlength="6" required autocomplete="new-password" />
+      </label>
+      <button class="btn btn-primary" type="submit">Создать оператора</button>
+    </form>
+  </div>
+</AdminLayout>

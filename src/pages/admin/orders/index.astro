@@ -1,0 +1,57 @@
+---
+import Pagination from '../../../components/Pagination.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { ADMIN_PAGE_SIZE } from '../../../lib/constants';
+import { getDb } from '../../../lib/db';
+import { formatDate, formatPrice, pageFromQuery, statusLabel } from '../../../lib/format';
+import { isOrderStatus, listOrders } from '../../../lib/orders';
+
+const status = Astro.url.searchParams.get('status') ?? '';
+const active = isOrderStatus(status) ? status : '';
+const page = pageFromQuery(Astro.url.searchParams.get('page'));
+const result = await listOrders(getDb(), { page, pageSize: ADMIN_PAGE_SIZE, status: active || undefined });
+
+const filters = [
+  { id: '', label: 'Все' },
+  { id: 'new', label: 'Новые' },
+  { id: 'progress', label: 'В работе' },
+  { id: 'done', label: 'Выполненные' },
+];
+
+function hrefFor(nextPage: number) {
+  const params = new URLSearchParams();
+  if (active) params.set('status', active);
+  if (nextPage > 1) params.set('page', String(nextPage));
+  const query = params.toString();
+  return query ? `/admin/orders?${query}` : '/admin/orders';
+}
+---
+
+<AdminLayout title="Заказы">
+  <h1>Заказы</h1>
+  <div class="filters">
+    {filters.map((filter) => (
+      <a href={filter.id ? `/admin/orders?status=${filter.id}` : '/admin/orders'} aria-current={active === filter.id ? 'page' : undefined}>
+        {filter.label}
+      </a>
+    ))}
+  </div>
+  <p class="muted">Всего {result.total}. Страница {result.page} из {result.pages}.</p>
+  {result.orders.length === 0 ? (
+    <div class="empty"><p>В этом списке заказов нет.</p></div>
+  ) : (
+    <div class="stack">
+      {result.orders.map((order) => (
+        <a class="card order-card" href={`/admin/orders/${order.id}`}>
+          <div class="actions">
+            <strong>{order.number}</strong>
+            <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
+          </div>
+          <div style="overflow-wrap:anywhere;">{order.customerName} · {order.contact}</div>
+          <div>{formatPrice(order.total)} · {order.items.length} поз. · {formatDate(order.createdAt)}</div>
+        </a>
+      ))}
+    </div>
+  )}
+  <Pagination page={result.page} pages={result.pages} hrefFor={hrefFor} />
+</AdminLayout>

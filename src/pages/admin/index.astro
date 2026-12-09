@@ -1,0 +1,48 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getDb } from '../../lib/db';
+import { formatDate, formatPrice, newOrdersPhrase, statusLabel } from '../../lib/format';
+import { countNewOrders, listOrders } from '../../lib/orders';
+
+const db = getDb();
+const fresh = await countNewOrders(db);
+const recent = await listOrders(db, { page: 1, pageSize: 5 });
+const user = Astro.locals.user;
+---
+
+<AdminLayout title="Обзор">
+  <div class="stack">
+    <section class="panel stack">
+      <h1>Новые заказы</h1>
+      {fresh > 0 ? (
+        <p style="margin:0; font-size:1.8rem; font-weight:800; letter-spacing:-0.03em;">
+          {newOrdersPhrase(fresh)}
+        </p>
+      ) : (
+        <p class="muted" style="margin:0;">Новых заказов нет. Счётчик появится, когда покупатель оформит заказ.</p>
+      )}
+      <a class="btn btn-primary" href="/admin/orders?status=new">Открыть заказы</a>
+    </section>
+
+    {user?.role === 'admin' ? (
+      <div class="actions">
+        <a class="btn btn-ghost" href="/admin/products/new">Добавить товар</a>
+        <a class="btn btn-ghost" href="/admin/import">Импорт Excel</a>
+      </div>
+    ) : null}
+
+    <section class="stack">
+      <h2>Последние заказы</h2>
+      {recent.orders.length === 0 ? <p class="muted">Заказов пока нет.</p> : recent.orders.map((order) => (
+        <a class="card order-card" href={`/admin/orders/${order.id}`}>
+          <div class="actions">
+            <strong>{order.number}</strong>
+            <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
+          </div>
+          <div>{order.customerName} · {formatPrice(order.total)}</div>
+          <div class="muted">{formatDate(order.createdAt)}</div>
+        </a>
+      ))}
+    </section>
+  </div>
+</AdminLayout>

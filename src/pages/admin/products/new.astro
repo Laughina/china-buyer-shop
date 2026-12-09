@@ -1,0 +1,12 @@
+---
+import ProductForm from '../../../components/ProductForm';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+---
+
+<AdminLayout title="Новый товар">
+  <ProductForm
+    client:load
+    mode="create"
+    initial={{ article: '', name: '', description: '', price: '', published: false, images: [], coverId: null }}
+  />
+</AdminLayout>

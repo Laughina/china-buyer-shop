@@ -1,0 +1,92 @@
+---
+import Pagination from '../../../components/Pagination.astro';
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import { ADMIN_PAGE_SIZE } from '../../../lib/constants';
+import { getDb } from '../../../lib/db';
+import { formatPrice, pageFromQuery } from '../../../lib/format';
+import { publicVariant } from '../../../lib/images';
+import { listAdminProducts } from '../../../lib/products';
+
+const rawQuery = Astro.url.searchParams.get('q') ?? '';
+const filterParam = Astro.url.searchParams.get('filter');
+const filter = filterParam === 'published' || filterParam === 'hidden' ? filterParam : 'all';
+const page = pageFromQuery(Astro.url.searchParams.get('page'));
+const saved = Astro.url.searchParams.get('saved') === '1';
+const result = await listAdminProducts(getDb(), { page, pageSize: ADMIN_PAGE_SIZE, q: rawQuery, filter });
+
+const filters = [
+  { id: 'all', label: 'Все' },
+  { id: 'published', label: 'На витрине' },
+  { id: 'hidden', label: 'Скрытые' },
+];
+
+function hrefFor(nextPage: number) {
+  const params = new URLSearchParams();
+  if (filter !== 'all') params.set('filter', filter);
+  if (rawQuery.trim()) params.set('q', rawQuery.trim());
+  if (nextPage > 1) params.set('page', String(nextPage));
+  const query = params.toString();
+  return query ? `/admin/products?${query}` : '/admin/products';
+}
+---
+
+<AdminLayout title="Товары">
+  <div class="actions" style="justify-content: space-between; margin-bottom: 0.8rem;">
+    <h1 style="margin:0;">Товары</h1>
+    <a class="btn btn-primary" href="/admin/products/new">Добавить</a>
+  </div>
+  {saved ? <div class="banner banner-ok" style="margin-bottom:0.8rem;">Карточка сохранена.</div> : null}
+  <div class="filters">
+    {filters.map((item) => {
+      const params = new URLSearchParams();
+      if (item.id !== 'all') params.set('filter', item.id);
+      if (rawQuery.trim()) params.set('q', rawQuery.trim());
+      const query = params.toString();
+      return (
+        <a href={query ? `/admin/products?${query}` : '/admin/products'} aria-current={filter === item.id ? 'page' : undefined}>
+          {item.label}
+        </a>
+      );
+    })}
+  </div>
+  <form class="search" action="/admin/products" method="get" style="margin-bottom: 0.8rem;">
+    {filter !== 'all' ? <input type="hidden" name="filter" value={filter} /> : null}
+    <input class="input" type="search" name="q" value={rawQuery} placeholder="Артикул или название" />
+    <button class="btn btn-ghost" type="submit">Найти</button>
+  </form>
+  <p class="muted">Найдено {result.total}. Страница {result.page} из {result.pages}.</p>
+  {result.items.length === 0 ? (
+    <div class="empty"><p>Товаров нет.</p></div>
+  ) : (
+    <div class="stack">
+      {result.items.map((product) => {
+        const cover = product.images[0];
+        return (
+          <article class="line">
+            {cover ? (
+              <img src={publicVariant(cover.fileKey, 'thumb')} alt="" width="480" height="480" loading="lazy" />
+            ) : (
+              <div class="line-fallback" />
+            )}
+            <div style="min-width:0;">
+              <div class="article">{product.article}</div>
+              <strong style="overflow-wrap:anywhere;">{product.name}</strong>
+              <div class="price">{formatPrice(product.price)}</div>
+              <span class={product.published ? 'badge badge-moss' : 'badge badge-hidden'}>
+                {product.published ? 'На витрине' : 'Скрыт'}
+              </span>
+            </div>
+            <div class="line-actions actions">
+              <a class="btn btn-ghost btn-small" href={`/admin/products/${product.id}`}>Изменить</a>
+              <form method="post" action={`/api/admin/products/${product.id}/visibility`}>
+                <input type="hidden" name="published" value={product.published ? 'false' : 'true'} />
+                <button class="btn btn-ghost btn-small" type="submit">{product.published ? 'Скрыть' : 'Опубликовать'}</button>
+              </form>
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  )}
+  <Pagination page={result.page} pages={result.pages} hrefFor={hrefFor} />
+</AdminLayout>
