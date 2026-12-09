@@ -1,0 +1,75 @@
+// Схема учебного магазина. SQLite-файл создаёт команда npm run setup.
+// Цена товара — целые рубли. В строке заказа хранится своя копия цены.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Сотрудник кабинета. role: admin (байер) или operator.
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String
+  createdAt    DateTime @default(now())
+}
+
+model Product {
+  id          Int            @id @default(autoincrement())
+  article     String         @unique
+  slug        String         @unique
+  name        String
+  description String
+  price       Int
+  published   Boolean        @default(false)
+  /// Нижний регистр артикула и названия. SQLite иначе не ищет по-русски.
+  searchBlob  String         @default("")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+  images      ProductImage[]
+  orderItems  OrderItem[]
+}
+
+model ProductImage {
+  id         Int      @id @default(autoincrement())
+  productId  Int?
+  product    Product? @relation(fields: [productId], references: [id], onDelete: Cascade)
+  uploadedBy Int?
+  fileKey    String   @unique
+  isCover    Boolean  @default(false)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+}
+
+/// Заказ покупателя. total записывается один раз и больше не пересчитывается.
+model Order {
+  id           Int         @id @default(autoincrement())
+  number       String      @unique
+  customerName String
+  contact      String
+  status       String      @default("new")
+  total        Int
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  items        OrderItem[]
+}
+
+/// Строка заказа. price — цена каталога в момент покупки, не ссылка на товар.
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int?
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  article   String
+  name      String
+  price     Int
+  quantity  Int
+  lineTotal Int
+}
