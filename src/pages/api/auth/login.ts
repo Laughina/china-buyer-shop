@@ -14,6 +14,6 @@ export const POST = api(async ({ request, cookies }) => {
     return redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
   }
   cookies.set(SESSION_COOKIE, signSession(user.id), sessionCookieOptions());
-  if (wantsJson(request)) return json({ ok: true, role: user.role, name: user.name });
+  if (wantsJson(request)) return json({ ok: true, role: user.role, name: user.name, next });
   return redirect(next);
 });

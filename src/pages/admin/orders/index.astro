@@ -40,15 +40,14 @@ function hrefFor(nextPage: number) {
   {result.orders.length === 0 ? (
     <div class="empty"><p>В этом списке заказов нет.</p></div>
   ) : (
-    <div class="stack">
+    <div class="table">
       {result.orders.map((order) => (
-        <a class="card order-card" href={`/admin/orders/${order.id}`}>
-          <div class="actions">
-            <strong>{order.number}</strong>
-            <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
-          </div>
-          <div style="overflow-wrap:anywhere;">{order.customerName} · {order.contact}</div>
-          <div>{formatPrice(order.total)} · {order.items.length} поз. · {formatDate(order.createdAt)}</div>
+        <a class="tr" href={`/admin/orders/${order.id}`}>
+          <strong>{order.number}</strong>
+          <span class="wide">{order.customerName}<br /><span class="muted">{order.contact}</span></span>
+          <span>{formatPrice(order.total)}</span>
+          <span class="muted">{formatDate(order.createdAt)}</span>
+          <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
         </a>
       ))}
     </div>

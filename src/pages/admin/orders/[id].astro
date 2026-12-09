@@ -1,19 +1,14 @@
 ---
+import StatusSwitch from '../../../components/StatusSwitch';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { getDb } from '../../../lib/db';
-import { formatDate, formatPrice, statusLabel } from '../../../lib/format';
+import { formatDate, formatPrice } from '../../../lib/format';
 import { getOrderById } from '../../../lib/orders';
 
 const id = Number(Astro.params.id);
 const order = Number.isInteger(id) ? await getOrderById(getDb(), id) : null;
 if (!order) Astro.response.status = 404;
 const error = Astro.url.searchParams.get('error');
-const saved = Astro.url.searchParams.get('saved') === '1';
-const statuses = [
-  { id: 'new', label: 'Новый' },
-  { id: 'progress', label: 'В работе' },
-  { id: 'done', label: 'Выполнен' },
-];
 ---
 
 <AdminLayout title={order ? order.number : 'Заказ'}>
@@ -21,12 +16,8 @@ const statuses = [
     <div class="stack">
       <a href="/admin/orders">← Все заказы</a>
       <div class="panel stack">
-        <div class="actions">
-          <h1 style="margin:0;">Заказ {order.number}</h1>
-          <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
-        </div>
+        <h1 style="margin:0;">Заказ {order.number}</h1>
         <p class="muted" style="margin:0;">{formatDate(order.createdAt)}</p>
-        {saved ? <div class="banner banner-ok">Статус сохранён. Он не сбросится после обновления страницы.</div> : null}
         {error ? <div class="banner banner-bad">{error}</div> : null}
         <div class="banner">
           <div class="article">Контакт покупателя</div>
@@ -49,16 +40,7 @@ const statuses = [
           <span>{formatPrice(order.total)}</span>
         </div>
         <p class="muted">Сумма записана в заказ. Изменение цены в каталоге на неё не влияет.</p>
-        <div class="actions" aria-label="Статус заказа">
-          {statuses.map((status) => (
-            <form method="post" action={`/api/admin/orders/${order.id}`}>
-              <input type="hidden" name="status" value={status.id} />
-              <button class={order.status === status.id ? 'btn btn-primary' : 'btn btn-ghost'} type="submit">
-                {status.label}
-              </button>
-            </form>
-          ))}
-        </div>
+        <StatusSwitch client:load orderId={order.id} initial={order.status} />
       </div>
     </div>
   ) : (

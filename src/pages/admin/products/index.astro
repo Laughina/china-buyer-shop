@@ -1,5 +1,7 @@
 ---
 import Pagination from '../../../components/Pagination.astro';
+import PublishToggle from '../../../components/PublishToggle';
+import QuerySearch from '../../../components/QuerySearch';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { ADMIN_PAGE_SIZE } from '../../../lib/constants';
 import { getDb } from '../../../lib/db';
@@ -49,11 +51,7 @@ function hrefFor(nextPage: number) {
       );
     })}
   </div>
-  <form class="search" action="/admin/products" method="get" style="margin-bottom: 0.8rem;">
-    {filter !== 'all' ? <input type="hidden" name="filter" value={filter} /> : null}
-    <input class="input" type="search" name="q" value={rawQuery} placeholder="Артикул или название" />
-    <button class="btn btn-ghost" type="submit">Найти</button>
-  </form>
+  <QuerySearch client:load action="/admin/products" query={rawQuery} label="Поиск по товарам" placeholder="Артикул или название" hidden={filter === 'all' ? {} : { filter }} />
   <p class="muted">Найдено {result.total}. Страница {result.page} из {result.pages}.</p>
   {result.items.length === 0 ? (
     <div class="empty"><p>Товаров нет.</p></div>
@@ -72,16 +70,10 @@ function hrefFor(nextPage: number) {
               <div class="article">{product.article}</div>
               <strong style="overflow-wrap:anywhere;">{product.name}</strong>
               <div class="price">{formatPrice(product.price)}</div>
-              <span class={product.published ? 'badge badge-moss' : 'badge badge-hidden'}>
-                {product.published ? 'На витрине' : 'Скрыт'}
-              </span>
             </div>
             <div class="line-actions actions">
               <a class="btn btn-ghost btn-small" href={`/admin/products/${product.id}`}>Изменить</a>
-              <form method="post" action={`/api/admin/products/${product.id}/visibility`}>
-                <input type="hidden" name="published" value={product.published ? 'false' : 'true'} />
-                <button class="btn btn-ghost btn-small" type="submit">{product.published ? 'Скрыть' : 'Опубликовать'}</button>
-              </form>
+              <PublishToggle client:load id={product.id} initial={product.published} />
             </div>
           </article>
         );

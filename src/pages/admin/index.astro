@@ -7,20 +7,39 @@ import { countNewOrders, listOrders } from '../../lib/orders';
 const db = getDb();
 const fresh = await countNewOrders(db);
 const recent = await listOrders(db, { page: 1, pageSize: 5 });
+const [products, progress, done] = await Promise.all([
+  db.product.count(),
+  db.order.count({ where: { status: 'progress' } }),
+  db.order.count({ where: { status: 'done' } }),
+]);
 const user = Astro.locals.user;
 ---
 
 <AdminLayout title="Обзор">
   <div class="stack">
+    <div class="stats">
+      <a class="stat-card" href="/admin/orders?status=new">
+        <span>Новые</span>
+        <strong>{fresh}</strong>
+      </a>
+      <a class="stat-card" href="/admin/orders?status=progress">
+        <span>В работе</span>
+        <strong>{progress}</strong>
+      </a>
+      <a class="stat-card" href="/admin/orders?status=done">
+        <span>Выполнены</span>
+        <strong>{done}</strong>
+      </a>
+      {user?.role === 'admin' ? (
+        <a class="stat-card" href="/admin/products">
+          <span>Товары</span>
+          <strong>{products}</strong>
+        </a>
+      ) : null}
+    </div>
     <section class="panel stack">
-      <h1>Новые заказы</h1>
-      {fresh > 0 ? (
-        <p style="margin:0; font-size:1.8rem; font-weight:800; letter-spacing:-0.03em;">
-          {newOrdersPhrase(fresh)}
-        </p>
-      ) : (
-        <p class="muted" style="margin:0;">Новых заказов нет. Счётчик появится, когда покупатель оформит заказ.</p>
-      )}
+      <h1>{fresh > 0 ? newOrdersPhrase(fresh) : 'Новых заказов нет'}</h1>
+      <p class="muted" style="margin:0;">Счётчик читается из базы при открытии кабинета.</p>
       <a class="btn btn-primary" href="/admin/orders?status=new">Открыть заказы</a>
     </section>
 

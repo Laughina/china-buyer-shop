@@ -13,7 +13,11 @@ import { resolveUser, SESSION_COOKIE } from './lib/session';
 export const onRequest = defineMiddleware(async (context, next) => {
   const { pathname, search } = context.url;
   if (pathname.startsWith('/_astro') || pathname.startsWith('/media/') || pathname === '/favicon.svg') {
-    return next();
+    const response = await next();
+    if (pathname.startsWith('/_astro') || pathname.startsWith('/media/')) {
+      response.headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+    return response;
   }
 
   const user = await resolveUser(getDb(), context.cookies.get(SESSION_COOKIE)?.value);

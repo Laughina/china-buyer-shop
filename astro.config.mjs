@@ -9,6 +9,10 @@ export default defineConfig({
   adapter: node({ mode: 'standalone' }),
   // Панель Astro на защите только мешает показывать витрину.
   devToolbar: { enabled: false },
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'viewport',
+  },
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],

@@ -24,6 +24,7 @@ export default function CheckoutForm() {
   const [error, setError] = useState('');
   const [quote, setQuote] = useState<Quote | null>(null);
   const [pending, setPending] = useState(false);
+  const [done, setDone] = useState<{ number: string; total: number } | null>(null);
 
   useEffect(() => {
     setItems(readCart());
@@ -57,12 +58,32 @@ export default function CheckoutForm() {
         return;
       }
       clearCart();
-      window.location.href = `/order/${encodeURIComponent(data.orderNumber)}?created=1`;
+      setDone({ number: data.orderNumber, total: data.total ?? quote?.total ?? cartTotal(items) });
+      setItems([]);
     } catch {
       setError('Нет связи с сервером. Попробуйте ещё раз.');
     } finally {
       setPending(false);
     }
+  }
+
+  if (done) {
+    return (
+      <div className="panel stack success-panel">
+        <p className="eyebrow">Заказ принят</p>
+        <h1>Номер {done.number}</h1>
+        <p className="price">{formatPrice(done.total)}</p>
+        <p className="muted">Сохраните номер. По нему можно проверить статус без регистрации. Телефон и почта на этой странице не показываются.</p>
+        <div className="actions">
+          <a className="btn btn-primary" href={`/order/${encodeURIComponent(done.number)}`}>
+            Открыть заказ
+          </a>
+          <a className="btn btn-ghost" href="/">
+            В каталог
+          </a>
+        </div>
+      </div>
+    );
   }
 
   if (!items.length) {
@@ -85,6 +106,11 @@ export default function CheckoutForm() {
           void submit(false);
         }}
       >
+        <ol className="steps">
+          <li className="done">Корзина</li>
+          <li className={quote ? 'done' : 'current'}>Контакты</li>
+          <li className={quote ? 'current' : ''}>Подтверждение</li>
+        </ol>
         <h1>Оформление</h1>
         <p className="muted">Без регистрации и без онлайн-оплаты. Байер свяжется по контакту.</p>
         <label className="label">

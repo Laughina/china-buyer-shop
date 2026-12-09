@@ -13,7 +13,7 @@ export async function GET({ params }: { params: Record<string, string | undefine
     return new Response(new Uint8Array(data), {
       headers: {
         'content-type': 'image/webp',
-        'cache-control': 'public, max-age=86400',
+        'cache-control': 'public, max-age=31536000, immutable',
       },
     });
   } catch {

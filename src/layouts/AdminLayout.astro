@@ -1,6 +1,9 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
+import LogoutButton from '../components/LogoutButton';
+import Toaster from '../components/Toaster';
 import { getDb } from '../lib/db';
 import { roleLabel } from '../lib/format';
 import { countNewOrders } from '../lib/orders';
@@ -23,28 +26,19 @@ function current(href: string) {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title} — кабинет Лотос</title>
     <link rel="icon" href="/favicon.svg" />
+    <ClientRouter />
   </head>
   <body>
     <a class="skip" href="#content">К содержимому</a>
-    <header class="site-header">
-      <div class="shell header-row">
-        <a class="brand" href="/admin">
+    <div class="admin-shell">
+      <aside class="side" aria-label="Разделы кабинета">
+        <a class="brand" href="/admin" style="color:white; margin: 0 0.4rem 0.8rem;">
           <Logo />
           <span>
-            <span class="brand-name">Кабинет</span>
-            <span class="brand-note">{user.name} · {roleLabel(user.role)}</span>
+            <span class="brand-name">Лотос</span>
+            <span class="brand-note" style="color:#aeb4be;">{roleLabel(user.role)}</span>
           </span>
         </a>
-        <nav class="nav">
-          <a href="/">На витрину</a>
-          <form method="post" action="/api/auth/logout">
-            <button class="btn btn-ghost btn-small" type="submit">Выйти</button>
-          </form>
-        </nav>
-      </div>
-    </header>
-    <div class="shell admin-shell">
-      <aside class="side" aria-label="Разделы кабинета">
         <a href="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Обзор</a>
         <a href="/admin/orders" aria-current={current('/admin/orders')}>
           Заказы
@@ -53,24 +47,25 @@ function current(href: string) {
         {user.role === 'admin' ? (
           <>
             <a href="/admin/products" aria-current={current('/admin/products')}>Товары</a>
-            <a href="/admin/import" aria-current={current('/admin/import')}>Импорт Excel</a>
+            <a href="/admin/import" aria-current={current('/admin/import')}>Импорт</a>
             <a href="/admin/staff" aria-current={current('/admin/staff')}>Сотрудники</a>
           </>
         ) : null}
+        <a href="/">На витрину</a>
       </aside>
-      <div id="content">
-        {denied ? (
-          <div class="banner banner-bad" style="margin-bottom: 0.8rem;">
-            Это действие доступно только администратору. Оператор работает с заказами.
+      <div class="admin-main" id="content">
+        <div class="admin-top">
+          <div>
+            <strong>{user.name}</strong>
+            <div class="muted">{user.email}</div>
           </div>
-        ) : null}
-        {user.role === 'operator' ? (
-          <div class="banner" style="margin-bottom: 0.8rem;">
-            Вы вошли как оператор: можно менять статусы заказов. Товары, цены и сотрудников ведёт администратор.
-          </div>
-        ) : null}
+          <LogoutButton client:load />
+        </div>
+        {denied ? <div class="banner banner-bad">Это действие доступно только администратору. Оператор работает с заказами.</div> : null}
+        {user.role === 'operator' ? <div class="banner">Вы вошли как оператор: статусы заказов доступны, каталог и цены — нет.</div> : null}
         <slot />
       </div>
     </div>
+    <Toaster client:load transition:persist="toasts" />
   </body>
 </html>

@@ -1,26 +1,12 @@
 ---
+import LoginForm from '../components/LoginForm';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { safeNext } from '../lib/session';
 
 if (Astro.locals.user) return Astro.redirect('/admin');
-const error = Astro.url.searchParams.get('error') === '1';
 const next = safeNext(Astro.url.searchParams.get('next') ?? '/admin');
 ---
 
 <BaseLayout title="Вход">
-  <form class="panel form-grid" style="max-width: 28rem; margin: 1.4rem auto 2rem;" method="post" action="/api/auth/login">
-    <h1>Вход в кабинет</h1>
-    <p class="muted">Для байера и оператора. Покупателям учётная запись не нужна.</p>
-    {error ? <div class="banner banner-bad">Неверная почта или пароль.</div> : null}
-    <input type="hidden" name="next" value={next} />
-    <label class="label">
-      Почта
-      <input class="input" type="email" name="email" autocomplete="username" required />
-    </label>
-    <label class="label">
-      Пароль
-      <input class="input" type="password" name="password" autocomplete="current-password" required />
-    </label>
-    <button class="btn btn-primary" type="submit">Войти</button>
-  </form>
+  <LoginForm client:load next={next} />
 </BaseLayout>

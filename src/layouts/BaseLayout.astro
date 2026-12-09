@@ -1,7 +1,9 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
-import Logo from '../components/Logo.astro';
 import CartLink from '../components/CartLink';
+import Logo from '../components/Logo.astro';
+import Toaster from '../components/Toaster';
 
 const { title, description = 'Товары из Китая от байера. Каталог, корзина и заказы без регистрации.' } = Astro.props;
 const user = Astro.locals.user;
@@ -15,12 +17,11 @@ const path = Astro.url.pathname;
     <title>{title} — Лотос</title>
     <meta name="description" content={description} />
     <link rel="icon" href="/favicon.svg" />
+    <ClientRouter />
   </head>
   <body>
     <a class="skip" href="#content">К содержимому</a>
-    <noscript>
-      <p class="noscript">Каталог открывается и без JavaScript. Корзина и загрузка фото работают со включённым скриптом.</p>
-    </noscript>
+    <div class="topbar">Доставка через байера · без онлайн-оплаты · заказ без регистрации</div>
     <header class="site-header">
       <div class="shell header-row">
         <a class="brand" href="/">
@@ -32,8 +33,8 @@ const path = Astro.url.pathname;
         </a>
         <nav class="nav" aria-label="Основное меню">
           <a href="/" aria-current={path === '/' ? 'page' : undefined}>Каталог</a>
-          <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус заказа</a>
-          <CartLink client:load />
+          <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус</a>
+          <CartLink client:load transition:persist="cart" />
           {user ? <a href="/admin">Кабинет</a> : <a href="/login">Войти</a>}
         </nav>
       </div>
@@ -42,9 +43,8 @@ const path = Astro.url.pathname;
       <slot />
     </main>
     <footer class="site-footer">
-      <div class="shell">
-        Учебный магазин байера. Оплата на сайте не принимается: после заказа с вами свяжутся по указанному контакту.
-      </div>
+      <div class="shell">Учебный магазин байера. Оплата на сайте не принимается: после заказа с вами свяжутся по указанному контакту.</div>
     </footer>
+    <Toaster client:load transition:persist="toasts" />
   </body>
 </html>

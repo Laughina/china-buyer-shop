@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { go } from '../lib/go';
+import { toast } from './Toaster';
 
 type ImageItem = { id: number; thumbUrl: string };
 
@@ -109,13 +111,16 @@ export default function ProductForm({
           coverId,
         }),
       });
-      const data = (await response.json()) as { error?: string; fields?: Record<string, string> };
+      const data = (await response.json()) as { error?: string; fields?: Record<string, string>; product?: { id?: number } };
       if (!response.ok) {
         setError(data.error || 'Не удалось сохранить');
         setFields(data.fields ?? {});
         return;
       }
-      window.location.href = '/admin/products?saved=1';
+      toast('Карточка сохранена');
+      const slug = (data as { product?: { id?: number } }).product?.id;
+      if (mode === 'create' && slug) await go(`/admin/products/${slug}`);
+      else await go('/admin/products');
     } catch {
       setError('Нет связи с сервером');
     } finally {
@@ -132,7 +137,8 @@ export default function ProductForm({
       setError(data.error || 'Не удалось удалить');
       return;
     }
-    window.location.href = '/admin/products';
+    toast('Товар удалён');
+    await go('/admin/products');
   }
 
   return (
@@ -168,7 +174,16 @@ export default function ProductForm({
       <section className="stack">
         <h2>Фотографии</h2>
         <p className="muted">JPG, PNG или WebP, до 5 МБ. Можно выбрать несколько сразу. Обложка показывается в каталоге.</p>
-        <div className="drop">
+        <div
+          className="drop"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={(event) => {
+            event.preventDefault();
+            onFiles(event.dataTransfer.files);
+          }}
+        >
+          <strong>Перетащите фото сюда</strong>
+          <p className="muted">или выберите файлы. JPG, PNG, WebP, до 5 МБ, можно несколько сразу.</p>
           <label className="btn btn-ghost">
             Выбрать файлы
             <input

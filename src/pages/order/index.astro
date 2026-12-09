@@ -1,28 +1,15 @@
 ---
+import OrderLookup from '../../components/OrderLookup';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { getDb } from '../../lib/db';
-import { getOrderByNumber } from '../../lib/orders';
 
 const queryNumber = (Astro.url.searchParams.get('number') ?? '').trim();
-let missing = false;
-if (queryNumber) {
-  const found = await getOrderByNumber(getDb(), queryNumber);
-  if (found) return Astro.redirect(`/order/${found.number}`);
-  missing = true;
-}
 ---
 
 <BaseLayout title="Статус заказа">
-  <div class="panel form-grid" style="margin: 1.2rem 0 2rem; max-width: 36rem;">
-    <h1>Проверить статус</h1>
-    <p class="muted">Номер выдаётся после оформления, например LT-0001. Регистрация не нужна. Телефон и почта по номеру не показываются.</p>
-    <form class="search" method="get">
-      <label class="label" style="flex:1 1 12rem;">
-        Номер заказа
-        <input class="input" name="number" value={queryNumber} placeholder="LT-0001" autocomplete="off" />
-      </label>
-      <button class="btn btn-primary" type="submit">Найти</button>
-    </form>
-    {missing ? <div class="banner banner-bad">Заказ с таким номером не найден.</div> : null}
+  <div class="panel stack" style="margin: 1.2rem 0 2rem; max-width: 40rem;">
+    <p class="eyebrow" style="color: var(--color-muted);">Без регистрации</p>
+    <h1>Статус заказа</h1>
+    <p class="muted">Номер выдаётся после оформления и выглядит как LT-K7M2Q9PX. Подобрать чужой заказ перебором нельзя. Телефон и почта здесь не показываются.</p>
+    <OrderLookup client:load initialNumber={queryNumber} />
   </div>
 </BaseLayout>
