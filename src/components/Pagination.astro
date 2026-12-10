@@ -1,4 +1,6 @@
 ---
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+
 const { page, pages, hrefFor } = Astro.props as {
   page: number;
   pages: number;
@@ -8,8 +10,24 @@ const { page, pages, hrefFor } = Astro.props as {
 
 {pages > 1 && (
   <nav class="pager" aria-label="Страницы">
-    {page > 1 ? <a href={hrefFor(page - 1)}>Назад</a> : <span class="disabled">Назад</span>}
+    {page > 1 ? (
+      <a class="icon-button" href={hrefFor(page - 1)} aria-label="Предыдущая страница">
+        <ChevronLeft size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="icon-button" role="link" aria-disabled="true" aria-label="Предыдущая страница">
+        <ChevronLeft size={20} aria-hidden="true" />
+      </span>
+    )}
     <span>Страница {page} из {pages}</span>
-    {page < pages ? <a href={hrefFor(page + 1)}>Дальше</a> : <span class="disabled">Дальше</span>}
+    {page < pages ? (
+      <a class="icon-button" href={hrefFor(page + 1)} aria-label="Следующая страница">
+        <ChevronRight size={20} aria-hidden="true" />
+      </a>
+    ) : (
+      <span class="icon-button" role="link" aria-disabled="true" aria-label="Следующая страница">
+        <ChevronRight size={20} aria-hidden="true" />
+      </span>
+    )}
   </nav>
 )}

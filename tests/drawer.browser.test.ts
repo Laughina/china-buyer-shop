@@ -134,4 +134,28 @@ describe('панель корзины на весь экран', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await expectDrawerFillsScreen(page);
   });
+
+  it('на экране 360 px длинное название помещается рядом с кнопкой удаления', async () => {
+    if (!page) throw new Error('нет страницы');
+    const name = 'Настольный USB-вентилятор с регулируемой подставкой';
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.evaluate((name) => {
+      localStorage.setItem('lotus-cart', JSON.stringify([
+        { productId: 1, article: 'USB', name, price: 490, quantity: 1, image: null },
+      ]));
+      window.dispatchEvent(new Event('lotus-cart'));
+    }, name);
+    await page.getByRole('button', { name: /Корзина/ }).click();
+    const drawer = page.getByRole('dialog', { name: 'Корзина' });
+    const remove = drawer.getByRole('button', { name: `Удалить из корзины: ${name}` });
+    const titleBox = await drawer.getByText(name, { exact: true }).boundingBox();
+    const iconBox = await remove.boundingBox();
+    if (!titleBox || !iconBox) throw new Error('Строка товара не видна');
+    expect(titleBox.x + titleBox.width).toBeLessThan(iconBox.x);
+    expect(iconBox.width).toBe(44);
+    expect(iconBox.x + iconBox.width).toBeLessThanOrEqual(360);
+    await remove.click();
+    await drawer.getByText('Пока пусто.', { exact: false }).waitFor();
+    await page.keyboard.press('Escape');
+  });
 });

@@ -1,5 +1,6 @@
+import RemoveCartItem from './RemoveCartItem';
 import { useEffect, useState } from 'react';
-import { cartTotal, readCart, removeFromCart, setQuantity, type CartItem } from '../lib/cart';
+import { cartTotal, readCart, setQuantity, type CartItem } from '../lib/cart';
 import { formatPrice } from '../lib/format';
 
 export default function CartView() {
@@ -54,9 +55,7 @@ export default function CartView() {
                   +
                 </button>
               </div>
-              <button className="btn btn-ghost btn-small" type="button" onClick={() => removeFromCart(item.productId)}>
-                Удалить
-              </button>
+              <RemoveCartItem item={item} />
             </div>
           </article>
         ))}

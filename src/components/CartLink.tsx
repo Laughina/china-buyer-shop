@@ -1,7 +1,8 @@
+import RemoveCartItem from './RemoveCartItem';
 import { ShoppingBag, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { cartCount, cartTotal, readCart, removeFromCart, type CartItem } from '../lib/cart';
+import { cartCount, cartTotal, readCart, type CartItem } from '../lib/cart';
 import { formatPrice } from '../lib/format';
 
 function focusable(root: HTMLElement) {
@@ -64,31 +65,31 @@ function CartDrawer({ items, onClose }: { items: CartItem[]; onClose: () => void
         {items.length === 0 ? (
           <p className="muted">Пока пусто. Выберите товар в каталоге.</p>
         ) : (
-          <div className="stack">
+          <div className="drawer-items">
             {items.map((item) => (
               <div className="drawer-line" key={item.productId}>
                 {item.image ? <img src={item.image} alt="" width="72" height="72" /> : <div className="line-fallback" />}
-                <div>
+                <div className="drawer-details">
                   <strong>{item.name}</strong>
                   <div className="muted">
                     {item.quantity} × {formatPrice(item.price)}
                   </div>
-                  <button className="text-button" type="button" onClick={() => removeFromCart(item.productId)}>
-                    Удалить
-                  </button>
                 </div>
+                <RemoveCartItem item={item} />
               </div>
             ))}
-            <div className="total-row">
-              <span>Сумма</span>
-              <span>{formatPrice(cartTotal(items))}</span>
+            <div className="drawer-summary">
+              <div className="total-row">
+                <span>Итого</span>
+                <span>{formatPrice(cartTotal(items))}</span>
+              </div>
+              <a className="btn btn-primary" href="/checkout" onClick={onClose}>
+                Оформить заказ
+              </a>
+              <a className="drawer-cart-link" href="/cart" onClick={onClose}>
+                Открыть корзину
+              </a>
             </div>
-            <a className="btn btn-primary" href="/checkout" onClick={onClose}>
-              Оформить
-            </a>
-            <a className="btn btn-ghost" href="/cart" onClick={onClose}>
-              Открыть корзину
-            </a>
           </div>
         )}
       </aside>

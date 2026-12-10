@@ -35,17 +35,10 @@ function catHref(name: string) {
 
 <BaseLayout title="Каталог">
   <section class="hero">
-    <div class="hero-copy">
-      <p class="eyebrow">Байер · Китай</p>
-      <h1>Товары без переписки</h1>
-      <p>Выберите позицию, оставьте имя и контакт. Заказ сразу появляется в кабинете байера.</p>
-      <a class="btn btn-primary" href="#catalog">Смотреть каталог</a>
-    </div>
-    <aside class="hero-aside">
-      <span class="muted">На витрине</span>
-      <div class="stat-num">{result.total}</div>
-      <p class="muted">Страница {result.page} из {result.pages}. В списке — уменьшенные фото, страница подгружается целиком с сервера.</p>
-    </aside>
+    <p class="eyebrow">Байер · Китай</p>
+    <h1>Товары без переписки</h1>
+    <p class="hero-description">Выберите товар и оставьте контакт. Байер свяжется с вами по заказу.</p>
+    <a class="btn btn-primary" href="#catalog">Смотреть каталог</a>
   </section>
   <nav class="chips" aria-label="Категории">
     <a class="chip" href={catHref('')} aria-current={category ? undefined : 'page'}>Все</a>
