@@ -1,3 +1,5 @@
+import { catalogMediaUrl } from './catalog-photos';
+
 export type CartItem = {
   productId: number;
   article: string;
@@ -32,7 +34,12 @@ export function readCart(): CartItem[] {
     if (!raw) return [];
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
-    return data.filter(validItem).slice(0, 30);
+    return data.filter(validItem).slice(0, 30).map((item) => {
+      if (item.image && /^\/media\/[a-f0-9]{32}\/thumb$/.test(item.image)) {
+        return { ...item, image: catalogMediaUrl(item.image, item.article) };
+      }
+      return item;
+    });
   } catch {
     return [];
   }

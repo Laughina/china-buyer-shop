@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { catalogMediaUrl } from './catalog-photos';
 import sharp from 'sharp';
 import { MAX_IMAGE_BYTES } from './constants';
 
@@ -14,8 +15,8 @@ export function newFileKey(): string {
   return randomBytes(16).toString('hex');
 }
 
-export function publicVariant(fileKey: string, kind: 'thumb' | 'full'): string {
-  return `/media/${fileKey}/${kind}`;
+export function publicVariant(fileKey: string, kind: 'thumb' | 'full', article?: string): string {
+  return catalogMediaUrl(`/media/${fileKey}/${kind}`, article);
 }
 
 export function variantPath(fileKey: string, kind: 'thumb' | 'full'): string {

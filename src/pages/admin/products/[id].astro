@@ -26,7 +26,7 @@ const cover = product?.images.find((image) => image.isCover) ?? product?.images[
         coverId: cover?.id ?? null,
         images: product.images.map((image) => ({
           id: image.id,
-          thumbUrl: publicVariant(image.fileKey, 'thumb'),
+          thumbUrl: publicVariant(image.fileKey, 'thumb', product.article),
         })),
       }}
     />

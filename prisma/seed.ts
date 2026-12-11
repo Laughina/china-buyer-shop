@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { catalogPhotoSlot, catalogPhotoUrl } from '../src/lib/catalog-photos';
 
 // tsx не подхватывает .env сам, а Prisma читает DATABASE_URL в момент первого запроса.
 function loadEnv() {
@@ -141,8 +142,12 @@ async function main() {
       },
     });
     for (let index = 0; index < item.photos; index += 1) {
-      const png = await drawProduct(item.article, item.kind, index);
-      const processed = await processUpload(png);
+      const processed = index === catalogPhotoSlot(item.article)
+        ? {
+            thumb: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'thumb'))),
+            full: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'full'))),
+          }
+        : await processUpload(await drawProduct(item.article, item.kind, index));
       const fileKey = newFileKey();
       await saveVariants(fileKey, processed);
       await db.productImage.create({

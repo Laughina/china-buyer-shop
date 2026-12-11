@@ -62,7 +62,7 @@ function hrefFor(nextPage: number) {
         return (
           <article class="line">
             {cover ? (
-              <img src={publicVariant(cover.fileKey, 'thumb')} alt="" width="480" height="480" loading="lazy" />
+              <img src={publicVariant(cover.fileKey, 'thumb', product.article)} alt="" width="480" height="480" loading="lazy" />
             ) : (
               <div class="line-fallback" />
             )}

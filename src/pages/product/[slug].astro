@@ -13,8 +13,8 @@ const product = resolved.product;
 if (!product) Astro.response.status = 404;
 
 const images = (product?.images ?? []).map((image) => ({
-  thumbUrl: publicVariant(image.fileKey, 'thumb'),
-  fullUrl: publicVariant(image.fileKey, 'full'),
+  thumbUrl: publicVariant(image.fileKey, 'thumb', product?.article),
+  fullUrl: publicVariant(image.fileKey, 'full', product?.article),
 }));
 const cover = product?.images.find((image) => image.isCover) ?? product?.images[0];
 ---
@@ -42,7 +42,7 @@ const cover = product?.images.find((image) => image.isCover) ?? product?.images[
             article: product.article,
             name: product.name,
             price: product.price,
-            image: cover ? publicVariant(cover.fileKey, 'thumb') : null,
+            image: cover ? publicVariant(cover.fileKey, 'thumb', product?.article) : null,
           }}
         />
       </div>

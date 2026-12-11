@@ -63,8 +63,8 @@ function catHref(name: string) {
       <div class="grid-cards">
         {result.items.map((product, index) => {
           const cover = product.images[0];
-          const thumb = cover ? publicVariant(cover.fileKey, 'thumb') : null;
-          const full = cover ? publicVariant(cover.fileKey, 'full') : null;
+          const thumb = cover ? publicVariant(cover.fileKey, 'thumb', product.article) : null;
+          const full = cover ? publicVariant(cover.fileKey, 'full', product.article) : null;
           return (
             <article class="card">
               <a href={`/product/${product.slug}`}>
