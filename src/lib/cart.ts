@@ -35,8 +35,9 @@ export function readCart(): CartItem[] {
     const data: unknown = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
     return data.filter(validItem).slice(0, 30).map((item) => {
-      if (item.image && /^\/media\/[a-f0-9]{32}\/thumb$/.test(item.image)) {
-        return { ...item, image: catalogMediaUrl(item.image, item.article) };
+      const mediaPath = item.image?.split('?')[0];
+      if (mediaPath && /^\/media\/[a-f0-9]{32}\/thumb$/.test(mediaPath)) {
+        return { ...item, image: catalogMediaUrl(mediaPath, item.article) };
       }
       return item;
     });

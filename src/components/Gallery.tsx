@@ -6,7 +6,7 @@ export default function Gallery({ images, alt }: { images: Photo[]; alt: string 
   const [active, setActive] = useState(0);
   const current = images[active] ?? images[0];
   if (!current) {
-    return <div className="gallery-main" role="img" aria-label="Нет фотографии" />;
+    return <img className="gallery-main" src="/no-photo.svg" alt="Нет фотографии" width="480" height="480" />;
   }
 
   return (

@@ -1,6 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { MAX_IMAGES_PER_PRODUCT, PRICE_MAX } from './constants';
 import type { Db } from './db';
+import { visiblePhotos } from './legacy-photos';
 import { removeImageFiles } from './images';
 import { normalizeSearch, searchNeedle, slugify } from './text';
 
@@ -176,9 +177,14 @@ export async function deleteProduct(db: Db, id: number) {
   return { ok: true as const };
 }
 
-const coverInclude = {
-  images: { orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }], take: 1 },
+const orderedImages = {
+  images: { orderBy: [{ isCover: 'desc' as const }, { sortOrder: 'asc' as const }] },
 };
+
+async function withVisiblePhotos(product: Prisma.ProductGetPayload<{ include: typeof orderedImages }>) {
+  const images = await visiblePhotos(product.article, product.images);
+  return { ...product, images };
+}
 
 export async function listPublished(db: Db, opts: { page: number; pageSize: number; q: string; category?: string }) {
   const page = opts.page > 0 ? opts.page : 1;
@@ -196,9 +202,9 @@ export async function listPublished(db: Db, opts: { page: number; pageSize: numb
     orderBy: { id: 'desc' },
     skip: (page - 1) * opts.pageSize,
     take: opts.pageSize,
-    include: coverInclude,
+    include: orderedImages,
   });
-  return { items, total, page, pages, q };
+  return { items: await Promise.all(items.map(withVisiblePhotos)), total, page, pages, q };
 }
 
 export async function listAdminProducts(
@@ -219,25 +225,23 @@ export async function listAdminProducts(
     orderBy: { id: 'desc' },
     skip: (page - 1) * opts.pageSize,
     take: opts.pageSize,
-    include: coverInclude,
+    include: orderedImages,
   });
-  return { items, total, page, pages, q };
+  return { items: await Promise.all(items.map(withVisiblePhotos)), total, page, pages, q };
 }
 
 export async function getPublicProduct(db: Db, slug: string) {
   const product = await db.product.findUnique({
     where: { slug },
-    include: { images: { orderBy: [{ isCover: 'desc' }, { sortOrder: 'asc' }] } },
+    include: orderedImages,
   });
   if (!product?.published) return null;
-  return product;
+  return withVisiblePhotos(product);
 }
 
 export async function getProductForStaff(db: Db, slug: string) {
-  return db.product.findUnique({
-    where: { slug },
-    include: { images: { orderBy: { sortOrder: 'asc' } } },
-  });
+  const product = await db.product.findUnique({ where: { slug }, include: orderedImages });
+  return product ? withVisiblePhotos(product) : null;
 }
 
 /**
@@ -259,8 +263,9 @@ export async function resolveStorefrontProduct(
 }
 
 export async function getProductById(db: Db, id: number) {
-  return db.product.findUnique({
+  const product = await db.product.findUnique({
     where: { id },
     include: { images: { orderBy: { sortOrder: 'asc' } } },
   });
+  return product ? withVisiblePhotos(product) : null;
 }

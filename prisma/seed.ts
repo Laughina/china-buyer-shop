@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { catalogPhotoSlot, catalogPhotoUrl } from '../src/lib/catalog-photos';
+import { hasCatalogPhoto, catalogPhotoUrl } from '../src/lib/catalog-photos';
 
 // tsx не подхватывает .env сам, а Prisma читает DATABASE_URL в момент первого запроса.
 function loadEnv() {
@@ -27,53 +27,47 @@ type SeedProduct = {
   name: string;
   price: number;
   description: string;
-  kind: string;
   category: string;
   published: boolean;
-  photos: number;
 };
 
 const products: SeedProduct[] = [
-  { article: 'EAR-MINI', name: 'Беспроводные наушники Mini', price: 1290, kind: 'buds', category: 'Электроника', published: true, photos: 2, description: 'Компактный кейс и посадка, которая не давит. Байер привозит проверенную партию, не витринный образец.' },
-  { article: 'LAMP-01', name: 'Настольная LED-лампа', price: 1590, kind: 'lamp', category: 'Дом', published: true, photos: 2, description: 'Три режима света и гибкая ножка. Удобно для стола в общежитии и для вечерней работы.' },
-  { article: 'ORG-CBL', name: 'Органайзер для кабелей', price: 390, kind: 'box', category: 'Аксессуары', published: true, photos: 2, description: 'Держит зарядки и наушники в одном пенале. Мелочь, которую обычно ищут по фото в переписке.' },
-  { article: 'HOLD-CAR', name: 'Держатель телефона в авто', price: 450, kind: 'box', category: 'Аксессуары', published: true, photos: 2, description: 'Крепится на решётку вентиляции. Телефон остаётся на уровне глаз и не перекрывает панель.' },
-  { article: 'PB-20K', name: 'Повербанк 20000 мА·ч', price: 2190, kind: 'box', category: 'Электроника', published: true, photos: 2, description: 'Два выхода и индикатор заряда. Хватает на несколько полных зарядок телефона в дороге.' },
-  { article: 'HUM-300', name: 'Увлажнитель воздуха 300 мл', price: 1890, kind: 'bottle', category: 'Дом', published: true, photos: 2, description: 'Тихий ночной режим и автоотключение без воды. Небольшой, ставится на тумбу.' },
-  { article: 'SCALE-5', name: 'Кухонные весы', price: 690, kind: 'box', category: 'Кухня', published: true, photos: 2, description: 'Шаг 1 грамм и плоская платформа. Помещаются в ящик, когда не нужны.' },
-  { article: 'ICE-6', name: 'Форма для льда, 6 ячеек', price: 290, kind: 'box', category: 'Кухня', published: true, photos: 2, description: 'Мягкий силикон, лёд вынимается без воды. Можно мыть в посудомойке.' },
-  { article: 'BAG-20', name: 'Рюкзак городской 20 л', price: 2490, kind: 'box', category: 'Аксессуары', published: true, photos: 2, description: 'Отделение под ноутбук 14 дюймов и карман для бутылки. Ткань держит форму.' },
-  { article: 'TOOL-24', name: 'Набор отвёрток, 24 предмета', price: 890, kind: 'box', category: 'Инструменты', published: true, photos: 2, description: 'Биты в футляре, хватает на мелкий ремонт дома и на сборку мебели.' },
-  { article: 'LED-5M', name: 'Светодиодная лента 5 м', price: 590, kind: 'lamp', category: 'Дом', published: true, photos: 2, description: 'Самоклеящаяся основа и блок питания в комплекте. Тёплый белый свет.' },
-  { article: 'MOUSE-W', name: 'Мышь беспроводная тихая', price: 790, kind: 'box', category: 'Электроника', published: true, photos: 2, description: 'Тихие кнопки и приёмник, который прячется в корпус. Работает от одной батарейки.' },
-  { article: 'KEY-MINI', name: 'Клавиатура компактная', price: 1890, kind: 'box', category: 'Электроника', published: true, photos: 2, description: 'Короткий ход клавиш и раскладка без цифрового блока. Провод в комплекте.' },
-  { article: 'SLEEVE-14', name: 'Чехол для ноутбука 14 дюймов', price: 990, kind: 'box', category: 'Аксессуары', published: true, photos: 2, description: 'Мягкая подкладка и жёсткий край. Помещается в городской рюкзак.' },
-  { article: 'BOTTLE-750', name: 'Бутылка для воды 750 мл', price: 540, kind: 'bottle', category: 'Кухня', published: true, photos: 2, description: 'Плотная крышка и мерная шкала. Не пахнет пластиком после промывки.' },
-  { article: 'MASS-G', name: 'Массажный пистолет', price: 3290, kind: 'box', category: 'Инструменты', published: true, photos: 2, description: 'Четыре насадки и кейс. Скорость переключается одной кнопкой.' },
-  { article: 'MOON-L', name: 'Ночник «Луна»', price: 690, kind: 'lamp', category: 'Дом', published: true, photos: 2, description: 'Мягкий свет, который не мешает спать. Питание от USB.' },
-  { article: 'BRUSH-12', name: 'Набор кистей для макияжа', price: 450, kind: 'box', category: 'Красота', published: true, photos: 2, description: 'Двенадцать кистей в пенале. Ворс мягкий, ручки не красятся.' },
-  { article: 'MIRROR-LED', name: 'Зеркало с подсветкой', price: 1190, kind: 'lamp', category: 'Дом', published: true, photos: 2, description: 'Круглое зеркало на подставке. Свет ровный, без жёлтого пятна в центре.' },
-  { article: 'PAD-XL', name: 'Коврик для мыши XL', price: 590, kind: 'box', category: 'Электроника', published: true, photos: 2, description: 'Закрывает стол под клавиатуру и мышь. Край прошит, углы не задираются.' },
-  { article: 'GAN-65', name: 'Зарядка GaN 65 Вт', price: 1590, kind: 'box', category: 'Электроника', published: true, photos: 2, description: 'Компактный блок на ноутбук и телефон. Два порта, кабель в комплекте.' },
-  { article: 'FOOD-3', name: 'Контейнеры для еды, 3 шт.', price: 640, kind: 'box', category: 'Кухня', published: true, photos: 2, description: 'Разные объёмы, крышки с уплотнителем. Можно греть без крышки.' },
-  { article: 'FAN-USB', name: 'Настольный USB-вентилятор', price: 490, kind: 'box', category: 'Аксессуары', published: true, photos: 2, description: 'Два режима и тихий мотор. Стоит устойчиво и не занимает полстола.' },
+  { article: 'EAR-MINI', name: 'Беспроводные наушники Mini', price: 1290, category: 'Электроника', published: true, description: 'Компактный кейс и посадка, которая не давит. Байер привозит проверенную партию, не витринный образец.' },
+  { article: 'LAMP-01', name: 'Настольная LED-лампа', price: 1590, category: 'Дом', published: true, description: 'Три режима света и гибкая ножка. Удобно для стола в общежитии и для вечерней работы.' },
+  { article: 'ORG-CBL', name: 'Органайзер для кабелей', price: 390, category: 'Аксессуары', published: true, description: 'Держит зарядки и наушники в одном пенале. Мелочь, которую обычно ищут по фото в переписке.' },
+  { article: 'HOLD-CAR', name: 'Держатель телефона в авто', price: 450, category: 'Аксессуары', published: true, description: 'Крепится на решётку вентиляции. Телефон остаётся на уровне глаз и не перекрывает панель.' },
+  { article: 'PB-20K', name: 'Повербанк 20000 мА·ч', price: 2190, category: 'Электроника', published: true, description: 'Два выхода и индикатор заряда. Хватает на несколько полных зарядок телефона в дороге.' },
+  { article: 'HUM-300', name: 'Увлажнитель воздуха 300 мл', price: 1890, category: 'Дом', published: true, description: 'Тихий ночной режим и автоотключение без воды. Небольшой, ставится на тумбу.' },
+  { article: 'SCALE-5', name: 'Кухонные весы', price: 690, category: 'Кухня', published: true, description: 'Шаг 1 грамм и плоская платформа. Помещаются в ящик, когда не нужны.' },
+  { article: 'ICE-6', name: 'Форма для льда, 6 ячеек', price: 290, category: 'Кухня', published: true, description: 'Мягкий силикон, лёд вынимается без воды. Можно мыть в посудомойке.' },
+  { article: 'BAG-20', name: 'Рюкзак городской 20 л', price: 2490, category: 'Аксессуары', published: true, description: 'Отделение под ноутбук 14 дюймов и карман для бутылки. Ткань держит форму.' },
+  { article: 'TOOL-24', name: 'Набор отвёрток, 24 предмета', price: 890, category: 'Инструменты', published: true, description: 'Биты в футляре, хватает на мелкий ремонт дома и на сборку мебели.' },
+  { article: 'LED-5M', name: 'Светодиодная лента 5 м', price: 590, category: 'Дом', published: true, description: 'Самоклеящаяся основа и блок питания в комплекте. Тёплый белый свет.' },
+  { article: 'MOUSE-W', name: 'Мышь беспроводная тихая', price: 790, category: 'Электроника', published: true, description: 'Тихие кнопки и приёмник, который прячется в корпус. Работает от одной батарейки.' },
+  { article: 'KEY-MINI', name: 'Клавиатура компактная', price: 1890, category: 'Электроника', published: true, description: 'Короткий ход клавиш и раскладка без цифрового блока. Провод в комплекте.' },
+  { article: 'SLEEVE-14', name: 'Чехол для ноутбука 14 дюймов', price: 990, category: 'Аксессуары', published: true, description: 'Мягкая подкладка и жёсткий край. Помещается в городской рюкзак.' },
+  { article: 'BOTTLE-750', name: 'Бутылка для воды 750 мл', price: 540, category: 'Кухня', published: true, description: 'Плотная крышка и мерная шкала. Не пахнет пластиком после промывки.' },
+  { article: 'MASS-G', name: 'Массажный пистолет', price: 3290, category: 'Инструменты', published: true, description: 'Четыре насадки и кейс. Скорость переключается одной кнопкой.' },
+  { article: 'MOON-L', name: 'Ночник «Луна»', price: 690, category: 'Дом', published: true, description: 'Мягкий свет, который не мешает спать. Питание от USB.' },
+  { article: 'BRUSH-12', name: 'Набор кистей для макияжа', price: 450, category: 'Красота', published: true, description: 'Двенадцать кистей в пенале. Ворс мягкий, ручки не красятся.' },
+  { article: 'MIRROR-LED', name: 'Зеркало с подсветкой', price: 1190, category: 'Дом', published: true, description: 'Круглое зеркало на подставке. Свет ровный, без жёлтого пятна в центре.' },
+  { article: 'PAD-XL', name: 'Коврик для мыши XL', price: 590, category: 'Электроника', published: true, description: 'Закрывает стол под клавиатуру и мышь. Край прошит, углы не задираются.' },
+  { article: 'GAN-65', name: 'Зарядка GaN 65 Вт', price: 1590, category: 'Электроника', published: true, description: 'Компактный блок на ноутбук и телефон. Два порта, кабель в комплекте.' },
+  { article: 'FOOD-3', name: 'Контейнеры для еды, 3 шт.', price: 640, category: 'Кухня', published: true, description: 'Разные объёмы, крышки с уплотнителем. Можно греть без крышки.' },
+  { article: 'FAN-USB', name: 'Настольный USB-вентилятор', price: 490, category: 'Аксессуары', published: true, description: 'Два режима и тихий мотор. Стоит устойчиво и не занимает полстола.' },
   {
     article: 'MUG-350',
     name: 'Термокружка 350 мл',
     price: 790,
-    kind: 'cup',
     category: 'Кухня',
     published: true,
-    photos: 3,
     description: 'Двойные стенки, крышка с клапаном. Держит тепло около четырёх часов. Объём 350 мл — удобно брать с собой.',
   },
   {
     article: 'PROJ-POCKET',
     name: 'Карманный проектор',
     price: 4590,
-    kind: 'box',
     published: false,
-    photos: 2,
     category: 'Электроника',
     description: 'Черновик: карточка ещё не на витрине. Покупатель не должен видеть её по прямой ссылке.',
   },
@@ -92,10 +86,9 @@ async function main() {
   const { getDb } = await import('../src/lib/db');
   const { hashPassword } = await import('../src/lib/passwords');
   const { placeOrder } = await import('../src/lib/orders');
-  const { newFileKey, processUpload, saveVariants } = await import('../src/lib/images');
+  const { newFileKey, saveVariants } = await import('../src/lib/images');
   const { normalizeSearch } = await import('../src/lib/text');
   const { allocateSlug } = await import('../src/lib/products');
-  const { drawProduct } = await import('./artwork');
 
   const db = getDb();
   emptyDir(path.join(process.cwd(), 'data', 'uploads'));
@@ -141,17 +134,15 @@ async function main() {
         searchBlob: normalizeSearch(`${item.article} ${item.name} ${item.category}`),
       },
     });
-    for (let index = 0; index < item.photos; index += 1) {
-      const processed = index === catalogPhotoSlot(item.article)
-        ? {
-            thumb: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'thumb'))),
-            full: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'full'))),
-          }
-        : await processUpload(await drawProduct(item.article, item.kind, index));
+    if (hasCatalogPhoto(item.article)) {
+      const processed = {
+        thumb: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'thumb'))),
+        full: await fs.promises.readFile(path.join('public', catalogPhotoUrl(item.article, 'full'))),
+      };
       const fileKey = newFileKey();
       await saveVariants(fileKey, processed);
       await db.productImage.create({
-        data: { productId: product.id, fileKey, isCover: index === 0, sortOrder: index },
+        data: { productId: product.id, fileKey, isCover: true, sortOrder: 0 },
       });
     }
   }

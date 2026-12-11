@@ -82,7 +82,7 @@ function catHref(name: string) {
                     fetchpriority={index === 0 ? 'high' : undefined}
                   />
                 ) : (
-                  <div class="card-photo" role="img" aria-label="Нет фото" />
+                  <img class="card-photo" src="/no-photo.svg" alt={`${product.name} — нет фото`} width="480" height="480" loading="lazy" />
                 )}
               </a>
               <div class="card-body">

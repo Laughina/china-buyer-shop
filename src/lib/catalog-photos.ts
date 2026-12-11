@@ -1,15 +1,7 @@
-/** Номер исходного изображения в демо-галерее, начиная с нуля. */
-const slots = new Map([
-  ['MOUSE-W', 0],
-  ['MUG-350', 0],
-  ['HUM-300', 0],
-  ['BRUSH-12', 0],
-  ['TOOL-24', 1],
-  ['EAR-MINI', 0],
-]);
+const catalogArticles = new Set(['MOUSE-W', 'MUG-350', 'HUM-300', 'BRUSH-12', 'TOOL-24', 'EAR-MINI']);
 
-export function catalogPhotoSlot(article: string) {
-  return slots.get(article);
+export function hasCatalogPhoto(article: string) {
+  return catalogArticles.has(article);
 }
 
 export function catalogPhotoUrl(article: string, kind: 'thumb' | 'full') {
@@ -17,5 +9,5 @@ export function catalogPhotoUrl(article: string, kind: 'thumb' | 'full') {
 }
 
 export function catalogMediaUrl(url: string, article?: string) {
-  return article && slots.has(article) ? `${url}?catalog=${encodeURIComponent(article)}` : url;
+  return article ? `${url}?catalog=${encodeURIComponent(article)}&v=2` : url;
 }

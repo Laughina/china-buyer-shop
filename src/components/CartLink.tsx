@@ -68,7 +68,7 @@ function CartDrawer({ items, onClose }: { items: CartItem[]; onClose: () => void
           <div className="drawer-items">
             {items.map((item) => (
               <div className="drawer-line" key={item.productId}>
-                {item.image ? <img src={item.image} alt="" width="72" height="72" /> : <div className="line-fallback" />}
+                {item.image ? <img src={item.image} alt="" width="72" height="72" /> : <img className="line-fallback" src="/no-photo.svg" alt="Нет фото" width="72" height="72" />}
                 <div className="drawer-details">
                   <strong>{item.name}</strong>
                   <div className="muted">
