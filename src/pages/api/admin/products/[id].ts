@@ -29,6 +29,7 @@ export const PUT = api(async ({ request, cookies, params }) => {
       article: asString(body.article),
       name: asString(body.name),
       description: asString(body.description),
+      category: body.category,
       price: body.price,
       published: body.published === true,
       imageIds: images.imageIds,

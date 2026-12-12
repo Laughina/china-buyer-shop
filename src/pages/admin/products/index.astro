@@ -1,7 +1,7 @@
 ---
 import Pagination from '../../../components/Pagination.astro';
 import PublishToggle from '../../../components/PublishToggle';
-import QuerySearch from '../../../components/QuerySearch';
+import QuerySearch from '../../../components/QuerySearch.astro';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { ADMIN_PAGE_SIZE } from '../../../lib/constants';
 import { getDb } from '../../../lib/db';
@@ -51,8 +51,8 @@ function hrefFor(nextPage: number) {
       );
     })}
   </div>
-  <QuerySearch client:load action="/admin/products" query={rawQuery} label="Поиск по товарам" placeholder="Артикул или название" hidden={filter === 'all' ? {} : { filter }} />
-  <p class="muted">Найдено {result.total}. Страница {result.page} из {result.pages}.</p>
+  <QuerySearch action="/admin/products" query={rawQuery} label="Поиск по товарам" placeholder="Артикул или название" hidden={filter === 'all' ? {} : { filter }} />
+  <p class="muted catalog-count">Найдено {result.total}{result.pages > 1 && ` · страница ${result.page} из ${result.pages}`}</p>
   {result.items.length === 0 ? (
     <div class="empty"><p>Товаров нет.</p></div>
   ) : (

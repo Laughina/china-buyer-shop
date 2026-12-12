@@ -3,6 +3,7 @@ import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import CartLink from '../components/CartLink';
 import Logo from '../components/Logo.astro';
+import ResponsiveMenu from '../components/ResponsiveMenu.astro';
 import Toaster from '../components/Toaster';
 
 const { title, description = 'Товары из Китая от байера. Каталог, корзина и заказы без регистрации.' } = Astro.props;
@@ -32,10 +33,12 @@ const path = Astro.url.pathname;
           </span>
         </a>
         <nav class="nav" aria-label="Основное меню">
-          <a href="/" aria-current={path === '/' ? 'page' : undefined}>Каталог</a>
-          <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус</a>
+          <ResponsiveMenu variant="store" label="Меню магазина">
+            <a href="/" aria-current={path === '/' ? 'page' : undefined}>Каталог</a>
+            <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус заказа</a>
+            <a href={user ? '/admin' : '/login'}>{user ? 'Кабинет байера' : 'Вход для байера'}</a>
+          </ResponsiveMenu>
           <CartLink client:load transition:persist="cart" />
-          {user ? <a href="/admin">Кабинет</a> : <a href="/login">Войти</a>}
         </nav>
       </div>
     </header>
@@ -46,5 +49,20 @@ const path = Astro.url.pathname;
       <div class="shell">Учебный магазин байера. Оплата на сайте не принимается: после заказа с вами свяжутся по указанному контакту. <a href="/photo-credits" style="text-decoration: underline;">Авторы фотографий</a></div>
     </footer>
     <Toaster client:load transition:persist="toasts" />
+    <script>
+      import { TransitionBeforeSwapEvent } from 'astro:transitions/client';
+
+      document.addEventListener('astro:before-swap', (event) => {
+        if (!(event instanceof TransitionBeforeSwapEvent) || event.navigationType !== 'push' || event.from.pathname !== '/') return;
+        const back = event.newDocument.querySelector('[data-back-to-catalog]');
+        back?.setAttribute('data-history-back', '');
+      });
+      document.addEventListener('click', (event) => {
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+        if (!(event.target instanceof Element) || !event.target.closest('[data-history-back]')) return;
+        event.preventDefault();
+        history.back();
+      }, true);
+    </script>
   </body>
 </html>

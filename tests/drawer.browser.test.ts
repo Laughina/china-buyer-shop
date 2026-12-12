@@ -71,6 +71,7 @@ async function expectDrawerFillsScreen(page: Page) {
   expect(trappedInHeader).toBe(false);
   await page.keyboard.press('Escape');
   await page.waitForSelector('.drawer', { state: 'detached', timeout: 8000 });
+  expect(await button.evaluate((element) => element === document.activeElement)).toBe(true);
 }
 
 describe('панель корзины на весь экран', () => {
@@ -83,7 +84,7 @@ describe('панель корзины на весь экран', () => {
     const command = process.platform === 'win32' ? 'npx.cmd' : 'npx';
     const logFd = openSync(SERVER_LOG, 'w');
     // Vitest ставит VITEST=true, и с этой переменной dev-сервер Astro не вешает маршруты.
-    const env = { ...process.env, NODE_ENV: 'development' };
+    const env: NodeJS.ProcessEnv = { ...process.env, NODE_ENV: 'development' };
     for (const key of Object.keys(env)) {
       if (key.startsWith('VITEST')) delete env[key];
     }
@@ -95,7 +96,8 @@ describe('панель корзины на весь экран', () => {
     });
     await waitForServer(`http://127.0.0.1:${PORT}/`);
     browser = await launchChrome();
-    page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    page = await context.newPage();
     await page.goto(`http://127.0.0.1:${PORT}/`);
     await page.evaluate(() => {
       localStorage.setItem(
@@ -157,5 +159,42 @@ describe('панель корзины на весь экран', () => {
     await remove.click();
     await drawer.getByText('Пока пусто.', { exact: false }).waitFor();
     await page.keyboard.press('Escape');
+  });
+
+  it('синхронизирует оформление с панелью и другой вкладкой при редактировании количества', async () => {
+    if (!page) throw new Error('нет страницы');
+    const base = `http://127.0.0.1:${PORT}`;
+    await page.goto(base + '/checkout');
+    await page.evaluate(() => {
+      localStorage.setItem('lotus-cart', JSON.stringify([
+        { productId: 1, article: 'MUG-350', name: 'Кружка', price: 790, quantity: 1, image: null },
+        { productId: 2, article: 'FAN-USB', name: 'Вентилятор', price: 490, quantity: 1, image: null },
+      ]));
+      window.dispatchEvent(new Event('lotus-cart'));
+    });
+    await page.getByRole('button', { name: /Заказать на 1\s280/ }).waitFor();
+    await page.getByRole('button', { name: /Корзина/ }).click();
+    const drawer = page.getByRole('dialog');
+    await drawer.getByRole('button', { name: 'Удалить из корзины: Кружка' }).click();
+    await drawer.getByRole('button', { name: 'Закрыть' }).click();
+    await page.getByRole('button', { name: /Заказать на 490/ }).waitFor();
+    expect(await page.locator('main aside').getByText('Кружка').count()).toBe(0);
+
+    const cart = await page.context().newPage();
+    try {
+      await cart.goto(base + '/cart');
+      const quantity = cart.getByLabel('Количество: Вентилятор');
+      await quantity.fill('');
+      await quantity.blur();
+      expect(await quantity.inputValue()).toBe('1');
+      await quantity.fill('3');
+      await quantity.press('Enter');
+      await page.getByRole('button', { name: /Заказать на 1\s470/ }).waitFor();
+      expect(await quantity.inputValue()).toBe('3');
+      await cart.getByRole('button', { name: 'Удалить из корзины: Вентилятор' }).click();
+      await page.getByRole('heading', { name: 'Корзина пуста' }).waitFor();
+    } finally {
+      await cart.close();
+    }
   });
 });

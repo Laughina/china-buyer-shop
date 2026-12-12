@@ -25,6 +25,7 @@ export const POST = api(async ({ request, cookies }) => {
     article: asString(body.article),
     name: asString(body.name),
     description: asString(body.description),
+    category: body.category,
     price: body.price,
     published: body.published === true,
     imageIds: images.imageIds,

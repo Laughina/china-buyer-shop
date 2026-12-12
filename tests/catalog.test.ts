@@ -1,10 +1,30 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '../src/lib/db';
-import { listPublished, resolveStorefrontProduct } from '../src/lib/products';
+import { listPublished, resolveStorefrontProduct, saveProduct } from '../src/lib/products';
 import { resetDb } from './helpers';
 
 describe('витрина', () => {
   beforeEach(resetDb);
+
+  it('сохраняет выбранную категорию, сохраняет старую при частичном обновлении и проверяет неизвестную', async () => {
+    const db = getDb();
+    const input = {
+      article: 'CUP-1', name: 'Чайная пара', description: '', price: 250,
+      published: true, imageIds: [], coverId: null,
+    };
+    const created = await saveProduct(db, 1, { ...input, category: 'Кухня' });
+    if (!created.ok) throw new Error(created.error);
+    const id = created.product.id;
+    await saveProduct(db, 1, input, id);
+    const found = await listPublished(db, { page: 1, pageSize: 8, q: '', category: 'Кухня' });
+    expect(found.items.map((item) => item.id)).toEqual([id]);
+    expect(await saveProduct(db, 1, { ...input, category: 'Ошибка' }, id)).toMatchObject({
+      ok: false, fields: { category: expect.any(String) },
+    });
+    expect(await saveProduct(db, 1, { ...input, category: 'Дом' }, id)).toMatchObject({ ok: true });
+    const moved = await listPublished(db, { page: 1, pageSize: 8, q: 'Дом', category: 'Дом' });
+    expect(moved.items.map((item) => item.id)).toEqual([id]);
+  });
 
   it('отдаёт страницу каталога без скрытых товаров', async () => {
     const db = getDb();

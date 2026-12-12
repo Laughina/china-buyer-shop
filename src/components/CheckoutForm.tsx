@@ -1,65 +1,62 @@
-import { useEffect, useState } from 'react';
-import { cartTotal, clearCart, readCart, type CartItem } from '../lib/cart';
+import { useState } from 'react';
+import { cartTotal, readCart, removeOrderedItems, type CartItem } from '../lib/cart';
+import { contactAction } from '../lib/contact';
 import { formatPrice } from '../lib/format';
-
-type QuoteLine = {
-  name: string;
-  quantity: number;
-  expectedPrice: number;
-  price: number;
-  lineTotal: number;
-  changed: boolean;
-};
+import { go } from '../lib/go';
+import type { QuotedLine } from '../lib/orders';
+import { useCart } from './useCart';
 
 type Quote = {
-  lines: QuoteLine[];
+  lines: QuotedLine[];
   total: number;
   previousTotal: number;
 };
 
 export default function CheckoutForm() {
-  const [items, setItems] = useState<CartItem[]>([]);
+  const items = useCart();
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
+  const [contactTouched, setContactTouched] = useState(false);
   const [error, setError] = useState('');
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [offered, setOffered] = useState<{ cart: CartItem[]; quote: Quote } | null>(null);
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState<{ number: string; total: number } | null>(null);
+  const quote = offered?.cart === items ? offered.quote : null;
+  const contactError = contactTouched && !contactAction(contact);
 
-  useEffect(() => {
-    setItems(readCart());
-  }, []);
-
-  async function submit(confirmPriceChange: boolean) {
+  async function submit() {
+    setContactTouched(true);
+    if (pending || !contactAction(contact)) return;
+    if (readCart() !== items) {
+      setError('Корзина изменилась. Проверьте состав и сумму.');
+      return;
+    }
+    const lines = quote
+      ? quote.lines.map(({ productId, quantity, price }) => ({ productId, quantity, expectedPrice: price }))
+      : items.map(({ productId, quantity, price }) => ({ productId, quantity, expectedPrice: price }));
     setPending(true);
     setError('');
     try {
       const response = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          contact,
-          confirmPriceChange,
-          items: items.map((item) => ({
-            productId: item.productId,
-            quantity: item.quantity,
-            expectedPrice: item.price,
-          })),
-        }),
+        body: JSON.stringify({ name, contact, items: lines }),
       });
       const data = (await response.json()) as Quote & { error?: string; orderNumber?: string; needsConfirmation?: boolean };
       if (response.status === 409 && data.needsConfirmation) {
-        setQuote(data);
+        setOffered({ cart: items, quote: data });
         return;
       }
       if (!response.ok || !data.orderNumber) {
         setError(data.error || 'Не удалось оформить заказ');
         return;
       }
-      clearCart();
-      setDone({ number: data.orderNumber, total: data.total ?? quote?.total ?? cartTotal(items) });
-      setItems([]);
+      const receipt = `/order/${encodeURIComponent(data.orderNumber)}?created=1`;
+      try {
+        removeOrderedItems(items);
+      } catch {
+        // Номер уже выдан. Откроем заказ и при недоступном хранилище браузера.
+      }
+      await go(receipt, 'replace').catch(() => window.location.replace(receipt));
     } catch {
       setError('Нет связи с сервером. Попробуйте ещё раз.');
     } finally {
@@ -67,24 +64,7 @@ export default function CheckoutForm() {
     }
   }
 
-  if (done) {
-    return (
-      <div className="panel stack success-panel">
-        <p className="eyebrow">Заказ принят</p>
-        <h1>Номер {done.number}</h1>
-        <p className="price">{formatPrice(done.total)}</p>
-        <p className="muted">Сохраните номер. По нему можно проверить статус без регистрации. Телефон и почта на этой странице не показываются.</p>
-        <div className="actions">
-          <a className="btn btn-primary" href={`/order/${encodeURIComponent(done.number)}`}>
-            Открыть заказ
-          </a>
-          <a className="btn btn-ghost" href="/">
-            В каталог
-          </a>
-        </div>
-      </div>
-    );
-  }
+  if (pending && !items.length) return <p role="status">Открываем заказ…</p>;
 
   if (!items.length) {
     return (
@@ -103,7 +83,7 @@ export default function CheckoutForm() {
         className="panel form-grid"
         onSubmit={(event) => {
           event.preventDefault();
-          void submit(false);
+          void submit();
         }}
       >
         <ol className="steps">
@@ -115,27 +95,31 @@ export default function CheckoutForm() {
         <p className="muted">Без регистрации и без онлайн-оплаты. Байер свяжется по контакту.</p>
         <label className="label">
           Имя
-          <input className="input" name="name" autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
+          <input className="input" name="name" minLength={2} maxLength={80} autoComplete="name" value={name} onChange={(event) => setName(event.target.value)} required />
         </label>
         <label className="label">
           Телефон или почта
           <input
             className="input"
             name="contact"
-            autoComplete="email"
-            placeholder="buyer@example.com"
+            maxLength={120}
+            placeholder="+7 999 123-45-67 или name@example.com"
+            aria-invalid={contactError || undefined}
+            aria-describedby={contactError ? 'contact-error' : undefined}
+            onBlur={() => setContactTouched(true)}
             value={contact}
             onChange={(event) => setContact(event.target.value)}
             required
           />
+          {contactError && <span className="field-error" id="contact-error">Введите телефон с кодом или почту в формате name@example.com.</span>}
         </label>
         {error ? <div className="banner banner-bad">{error}</div> : null}
         {quote ? (
           <div className="banner banner-warn stack">
             <strong>Цена изменилась. Подтвердите новую сумму.</strong>
-            <p className="muted">Сервер взял актуальные цены из каталога. Пока вы не подтвердите, заказ не создаётся.</p>
+            <p className="muted">Проверьте изменения перед оформлением.</p>
             {quote.lines.map((line) => (
-              <div key={line.name}>
+              <div key={line.productId}>
                 {line.name} × {line.quantity}
                 {line.changed ? (
                   <>
@@ -150,7 +134,7 @@ export default function CheckoutForm() {
             <div>
               Было {formatPrice(quote.previousTotal)}, к подтверждению <strong>{formatPrice(quote.total)}</strong>
             </div>
-            <button className="btn btn-primary" type="button" disabled={pending} onClick={() => void submit(true)}>
+            <button className="btn btn-primary" type="submit" disabled={pending}>
               {pending ? 'Отправляем…' : `Подтвердить ${formatPrice(quote.total)}`}
             </button>
           </div>
@@ -164,7 +148,7 @@ export default function CheckoutForm() {
         <h2>{quote ? 'Сумма по каталогу' : 'Состав'}</h2>
         {quote
           ? quote.lines.map((line) => (
-              <div key={`${line.name}-${line.price}`}>
+              <div key={line.productId}>
                 <strong>{line.name}</strong>
                 <div className="muted">
                   {line.quantity} × {formatPrice(line.price)}

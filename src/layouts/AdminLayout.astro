@@ -2,6 +2,7 @@
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
+import ResponsiveMenu from '../components/ResponsiveMenu.astro';
 import LogoutButton from '../components/LogoutButton';
 import Toaster from '../components/Toaster';
 import { getDb } from '../lib/db';
@@ -32,26 +33,25 @@ function current(href: string) {
     <a class="skip" href="#content">К содержимому</a>
     <div class="admin-shell">
       <aside class="side" aria-label="Разделы кабинета">
-        <a class="brand" href="/admin" style="color:white; margin: 0 0.4rem 0.8rem;">
+        <a class="brand" href="/admin">
           <Logo />
           <span>
             <span class="brand-name">Лотос</span>
             <span class="brand-note" style="color:#aeb4be;">{roleLabel(user.role)}</span>
           </span>
         </a>
-        <a href="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Обзор</a>
-        <a href="/admin/orders" aria-current={current('/admin/orders')}>
-          Заказы
-          {fresh > 0 ? <span class="badge-count">{fresh}</span> : null}
-        </a>
-        {user.role === 'admin' ? (
-          <>
+        <ResponsiveMenu variant="staff" label="Разделы кабинета">
+          <a href="/admin" aria-current={path === '/admin' ? 'page' : undefined}>Обзор</a>
+          <a href="/admin/orders" aria-current={current('/admin/orders')}>
+            Заказы {fresh > 0 && <span class="badge-count">{fresh}</span>}
+          </a>
+          {user.role === 'admin' && <>
             <a href="/admin/products" aria-current={current('/admin/products')}>Товары</a>
             <a href="/admin/import" aria-current={current('/admin/import')}>Импорт</a>
             <a href="/admin/staff" aria-current={current('/admin/staff')}>Сотрудники</a>
-          </>
-        ) : null}
-        <a href="/">На витрину</a>
+          </>}
+          <a href="/">На витрину</a>
+        </ResponsiveMenu>
       </aside>
       <div class="admin-main" id="content">
         <div class="admin-top">

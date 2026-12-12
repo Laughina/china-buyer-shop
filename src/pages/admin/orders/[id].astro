@@ -1,4 +1,6 @@
 ---
+import CopyButton from '../../../components/CopyButton';
+import { contactAction } from '../../../lib/contact';
 import StatusSwitch from '../../../components/StatusSwitch';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { getDb } from '../../../lib/db';
@@ -8,6 +10,7 @@ import { getOrderById } from '../../../lib/orders';
 const id = Number(Astro.params.id);
 const order = Number.isInteger(id) ? await getOrderById(getDb(), id) : null;
 if (!order) Astro.response.status = 404;
+const action = order ? contactAction(order.contact) : null;
 const error = Astro.url.searchParams.get('error');
 ---
 
@@ -23,6 +26,10 @@ const error = Astro.url.searchParams.get('error');
           <div class="article">Контакт покупателя</div>
           <strong style="overflow-wrap:anywhere;">{order.customerName}</strong>
           <div style="overflow-wrap:anywhere;">{order.contact}</div>
+          <div class="actions contact-actions">
+            {action && <a class="btn btn-ghost btn-small" href={action.href}>{action.label}</a>}
+            <CopyButton client:load value={order.contact} label="Скопировать контакт" />
+          </div>
         </div>
         <div class="stack">
           {order.items.map((item) => (

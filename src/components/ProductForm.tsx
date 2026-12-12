@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CATEGORIES } from '../lib/categories';
 import { go } from '../lib/go';
 import { toast } from './Toaster';
 
@@ -13,6 +14,7 @@ type UploadRow = {
 
 type Initial = {
   article: string;
+  category: string;
   name: string;
   description: string;
   price: string;
@@ -38,6 +40,7 @@ export default function ProductForm({
   initial: Initial;
 }) {
   const [article, setArticle] = useState(initial.article);
+  const [category, setCategory] = useState(initial.category);
   const [name, setName] = useState(initial.name);
   const [description, setDescription] = useState(initial.description);
   const [price, setPrice] = useState(initial.price);
@@ -103,6 +106,7 @@ export default function ProductForm({
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           article,
+          category,
           name,
           description,
           price,
@@ -160,6 +164,14 @@ export default function ProductForm({
         Название
         <input className="input" value={name} onChange={(event) => setName(event.target.value)} required />
         {fields.name ? <span className="field-error">{fields.name}</span> : null}
+      </label>
+      <label className="label">
+        Категория
+        <select className="input" value={category} onChange={(event) => setCategory(event.target.value)}>
+          <option value="">Без категории</option>
+          {CATEGORIES.map((item) => <option key={item} value={item}>{item}</option>)}
+        </select>
+        {fields.category && <span className="field-error">{fields.category}</span>}
       </label>
       <label className="label">
         Описание

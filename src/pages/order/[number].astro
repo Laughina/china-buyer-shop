@@ -1,4 +1,5 @@
 ---
+import CopyButton from '../../components/CopyButton';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getDb } from '../../lib/db';
 import { formatDate, formatPrice, statusLabel } from '../../lib/format';
@@ -26,6 +27,7 @@ const badge =
         <div class="actions">
           <h1 style="margin:0;">Заказ {order.number}</h1>
           <span class={badge}>{statusLabel(order.status)}</span>
+          <CopyButton client:load value={order.number} label="Скопировать номер" />
         </div>
         <p class="muted">{formatDate(order.createdAt)} · {order.customerName}</p>
         <div class="stack">

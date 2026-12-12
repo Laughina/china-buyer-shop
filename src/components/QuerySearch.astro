@@ -1,0 +1,20 @@
+---
+import { Search } from 'lucide-react';
+
+interface Props {
+  action: string;
+  query: string;
+  placeholder: string;
+  label: string;
+  hidden?: Record<string, string>;
+}
+const { action, query, placeholder, label, hidden = {} } = Astro.props;
+---
+
+<form class="search-field" role="search" aria-label={label} action={action} method="get">
+  {Object.entries(hidden).map(([name, value]) => value && <input type="hidden" name={name} value={value} />)}
+  <input class="input" type="search" name="q" value={query} aria-label={label} placeholder={placeholder} />
+  <button class="search-submit" type="submit" aria-label="Найти" title="Найти">
+    <Search size={19} aria-hidden="true" />
+  </button>
+</form>

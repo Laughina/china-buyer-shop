@@ -1,12 +1,13 @@
 ---
 import AddToCart from '../components/AddToCart';
 import Pagination from '../components/Pagination.astro';
-import QuerySearch from '../components/QuerySearch';
+import QuerySearch from '../components/QuerySearch.astro';
+import ResponsiveMenu from '../components/ResponsiveMenu.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { CATEGORIES } from '../lib/categories';
+import { CATEGORIES, catalogQuery } from '../lib/categories';
 import { CATALOG_PAGE_SIZE } from '../lib/constants';
 import { getDb } from '../lib/db';
-import { formatPrice, pageFromQuery } from '../lib/format';
+import { formatPrice, pageFromQuery, productCountLabel } from '../lib/format';
 import { publicVariant } from '../lib/images';
 import { listPublished } from '../lib/products';
 
@@ -15,22 +16,8 @@ const category = Astro.url.searchParams.get('cat') ?? '';
 const page = pageFromQuery(Astro.url.searchParams.get('page'));
 const result = await listPublished(getDb(), { page, pageSize: CATALOG_PAGE_SIZE, q: rawQuery, category });
 
-function hrefFor(nextPage: number) {
-  const params = new URLSearchParams();
-  if (category) params.set('cat', category);
-  if (rawQuery.trim()) params.set('q', rawQuery.trim());
-  if (nextPage > 1) params.set('page', String(nextPage));
-  const query = params.toString();
-  return query ? `/?${query}` : '/';
-}
-
-function catHref(name: string) {
-  const params = new URLSearchParams();
-  if (name) params.set('cat', name);
-  if (rawQuery.trim()) params.set('q', rawQuery.trim());
-  const query = params.toString();
-  return query ? `/?${query}` : '/';
-}
+const context = catalogQuery(category, rawQuery, result.page);
+const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextPage)}#catalog`;
 ---
 
 <BaseLayout title="Каталог">
@@ -40,40 +27,41 @@ function catHref(name: string) {
     <p class="hero-description">Выберите товар и оставьте контакт. Байер свяжется с вами по заказу.</p>
     <a class="btn btn-primary" href="#catalog">Смотреть каталог</a>
   </section>
-  <nav class="chips" aria-label="Категории">
-    <a class="chip" href={catHref('')} aria-current={category ? undefined : 'page'}>Все</a>
-    {CATEGORIES.map((name) => (
-      <a class="chip" href={catHref(name)} aria-current={category === name ? 'page' : undefined}>{name}</a>
-    ))}
-  </nav>
-  <div style="margin: 0.8rem 0 0.2rem;">
-    <QuerySearch client:load action="/" query={rawQuery} label="Поиск" placeholder="Название или артикул" hidden={category ? { cat: category } : {}} />
+  <div class="catalog-toolbar" id="catalog">
+    <QuerySearch action="/#catalog" query={rawQuery} label="Поиск по каталогу" placeholder="Название или артикул" hidden={category ? { cat: category } : {}} />
+    <nav aria-label="Категории">
+      <ResponsiveMenu variant="categories" label={category || 'Категории'}>
+        {['', ...CATEGORIES].map((name) => (
+          <a class="chip" href={`/${catalogQuery(name, rawQuery)}#catalog`} aria-current={category === name ? 'page' : undefined}>{name || 'Все'}</a>
+        ))}
+      </ResponsiveMenu>
+    </nav>
   </div>
-  <div id="catalog"></div>
 
   {result.total === 0 ? (
     <div class="empty">
       <h2>Ничего не нашлось</h2>
       <p class="muted">Попробуйте другое слово или откройте весь каталог.</p>
-      <a class="btn btn-ghost" href="/">Сбросить поиск</a>
+      <a class="btn btn-ghost" href="/#catalog">Сбросить поиск</a>
     </div>
   ) : (
     <>
-      <p class="muted">{result.total} товаров · страница {result.page} из {result.pages}</p>
+      <p class="muted catalog-count">{productCountLabel(result.total)}{result.pages > 1 && ` · страница ${result.page} из ${result.pages}`}</p>
       <div class="grid-cards">
         {result.items.map((product, index) => {
           const cover = product.images[0];
           const thumb = cover ? publicVariant(cover.fileKey, 'thumb', product.article) : null;
           const full = cover ? publicVariant(cover.fileKey, 'full', product.article) : null;
+          const href = `/product/${product.slug}${context}`;
           return (
-            <article class="card">
-              <a href={`/product/${product.slug}`}>
+            <article class="card catalog-card" id={`item-${product.id}`}>
+              <a class="card-media" href={href}>
                 {thumb ? (
                   <img
                     class="card-photo"
                     src={thumb}
                     srcset={full ? `${thumb} 480w, ${full} 1100w` : undefined}
-                    sizes="(max-width: 700px) 100vw, 280px"
+                    sizes="(max-width: 600px) 104px, (max-width: 900px) 45vw, 280px"
                     alt={product.name}
                     width="480"
                     height="480"
@@ -87,8 +75,8 @@ function catHref(name: string) {
               </a>
               <div class="card-body">
                 <div class="article">{product.category || product.article}</div>
-                <h2><a href={`/product/${product.slug}`}>{product.name}</a></h2>
-                {product.description ? <p class="muted" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0;">{product.description}</p> : null}
+                <h2><a href={href}>{product.name}</a></h2>
+                {product.description && <p class="muted clamp">{product.description}</p>}
                 <div class="price">{formatPrice(product.price)}</div>
                 <AddToCart
                   client:visible

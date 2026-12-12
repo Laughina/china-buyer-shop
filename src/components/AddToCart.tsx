@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { addToCart } from '../lib/cart';
+import { addToCart, setQuantity } from '../lib/cart';
+import { MAX_QTY } from '../lib/constants';
 import { formatPrice } from '../lib/format';
+import QuantityStepper from './QuantityStepper';
+import { useCart } from './useCart';
 
 type Product = {
   id: number;
@@ -12,7 +15,8 @@ type Product = {
 
 export default function AddToCart({ product, compact = false }: { product: Product; compact?: boolean }) {
   const [qty, setQty] = useState(1);
-  const [done, setDone] = useState(false);
+  const items = useCart();
+  const inCart = items.find((item) => item.productId === product.id)?.quantity ?? 0;
 
   function add() {
     addToCart({
@@ -23,48 +27,29 @@ export default function AddToCart({ product, compact = false }: { product: Produ
       quantity: compact ? 1 : qty,
       image: product.image,
     });
-    setDone(true);
   }
 
   if (compact) {
-    return (
-      <button className="btn btn-primary btn-small" type="button" onClick={add}>
-        В корзину
-      </button>
+    return inCart > 0 ? (
+      <div className="card-quantity">
+        <button type="button" aria-label={`Уменьшить количество: ${product.name}`} onClick={() => setQuantity(product.id, inCart - 1)}>−</button>
+        <span aria-live="polite">В корзине · {inCart}</span>
+        <button type="button" aria-label={`Добавить ещё: ${product.name}`} disabled={inCart >= MAX_QTY} onClick={add}>+</button>
+      </div>
+    ) : (
+      <button className="btn btn-primary btn-small" type="button" onClick={add}>В корзину</button>
     );
   }
 
   return (
     <div className="stack">
       <div className="qty-row">
-        <div className="stepper">
-          <button type="button" onClick={() => setQty((value) => Math.max(1, value - 1))} aria-label="Меньше">
-            −
-          </button>
-          <input
-            aria-label="Количество"
-            inputMode="numeric"
-            value={qty}
-            onChange={(event) => {
-              const next = Number(event.target.value);
-              if (Number.isInteger(next)) setQty(Math.min(99, Math.max(1, next)));
-            }}
-          />
-          <button type="button" onClick={() => setQty((value) => Math.min(99, value + 1))} aria-label="Больше">
-            +
-          </button>
-        </div>
+        <QuantityStepper label="Количество" value={qty} onCommit={setQty} />
         <button className="btn btn-primary" type="button" onClick={add}>
           В корзину · {formatPrice(product.price * qty)}
         </button>
       </div>
-      {done ? (
-        <p className="muted">
-          Добавлено. <a href="/cart">Перейти в корзину</a>
-        </p>
-      ) : (
-        <p className="muted">Цена на этой странице — {formatPrice(product.price)}. Итог пересчитает сервер.</p>
-      )}
+      {inCart > 0 && <p className="muted" aria-live="polite">В корзине · {inCart}. <a href="/cart">Перейти в корзину</a></p>}
     </div>
   );
 }

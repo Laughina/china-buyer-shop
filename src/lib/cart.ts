@@ -27,23 +27,40 @@ function validItem(value: unknown): value is CartItem {
   );
 }
 
+export const EMPTY_CART: CartItem[] = [];
+let lastRaw: string | null = null;
+let snapshot = EMPTY_CART;
+
 export function readCart(): CartItem[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined') return EMPTY_CART;
   try {
     const raw = window.localStorage.getItem(KEY);
-    if (!raw) return [];
-    const data: unknown = JSON.parse(raw);
-    if (!Array.isArray(data)) return [];
-    return data.filter(validItem).slice(0, 30).map((item) => {
+    if (raw === lastRaw) return snapshot;
+    const data: unknown = raw ? JSON.parse(raw) : [];
+    snapshot = Array.isArray(data) ? data.filter(validItem).slice(0, 30).map((item) => {
       const mediaPath = item.image?.split('?')[0];
       if (mediaPath && /^\/media\/[a-f0-9]{32}\/thumb$/.test(mediaPath)) {
         return { ...item, image: catalogMediaUrl(mediaPath, item.article) };
       }
       return item;
-    });
+    }) : EMPTY_CART;
+    lastRaw = raw;
+    return snapshot;
   } catch {
-    return [];
+    return EMPTY_CART;
   }
+}
+
+export function subscribeCart(update: () => void) {
+  function storageChanged(event: StorageEvent) {
+    if (event.key === KEY || event.key === null) update();
+  }
+  window.addEventListener('lotus-cart', update);
+  window.addEventListener('storage', storageChanged);
+  return () => {
+    window.removeEventListener('lotus-cart', update);
+    window.removeEventListener('storage', storageChanged);
+  };
 }
 
 export function writeCart(items: CartItem[]): void {
@@ -52,7 +69,7 @@ export function writeCart(items: CartItem[]): void {
 }
 
 export function addToCart(item: CartItem): void {
-  const cart = readCart();
+  const cart = [...readCart()];
   const index = cart.findIndex((line) => line.productId === item.productId);
   if (index >= 0) {
     const current = cart[index];
@@ -75,8 +92,13 @@ export function removeFromCart(productId: number): void {
   writeCart(readCart().filter((item) => item.productId !== productId));
 }
 
-export function clearCart(): void {
-  writeCart([]);
+export function removeOrderedItems(ordered: CartItem[]): void {
+  const quantities = new Map(ordered.map((item) => [item.productId, item.quantity]));
+  const remaining = readCart().map((item) => ({
+    ...item,
+    quantity: item.quantity - (quantities.get(item.productId) ?? 0),
+  }));
+  writeCart(remaining.filter((item) => item.quantity > 0));
 }
 
 export function cartCount(items: CartItem[]): number {

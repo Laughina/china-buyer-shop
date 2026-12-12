@@ -1,5 +1,6 @@
 ---
 import Pagination from '../../../components/Pagination.astro';
+import QuerySearch from '../../../components/QuerySearch.astro';
 import AdminLayout from '../../../layouts/AdminLayout.astro';
 import { ADMIN_PAGE_SIZE } from '../../../lib/constants';
 import { getDb } from '../../../lib/db';
@@ -9,7 +10,8 @@ import { isOrderStatus, listOrders } from '../../../lib/orders';
 const status = Astro.url.searchParams.get('status') ?? '';
 const active = isOrderStatus(status) ? status : '';
 const page = pageFromQuery(Astro.url.searchParams.get('page'));
-const result = await listOrders(getDb(), { page, pageSize: ADMIN_PAGE_SIZE, status: active || undefined });
+const q = (Astro.url.searchParams.get('q') ?? '').trim();
+const result = await listOrders(getDb(), { page, pageSize: ADMIN_PAGE_SIZE, status: active, q });
 
 const filters = [
   { id: '', label: 'Все' },
@@ -18,9 +20,10 @@ const filters = [
   { id: 'done', label: 'Выполненные' },
 ];
 
-function hrefFor(nextPage: number) {
+function hrefFor(nextPage: number, status: string = active) {
   const params = new URLSearchParams();
-  if (active) params.set('status', active);
+  if (status) params.set('status', status);
+  if (q) params.set('q', q);
   if (nextPage > 1) params.set('page', String(nextPage));
   const query = params.toString();
   return query ? `/admin/orders?${query}` : '/admin/orders';
@@ -31,22 +34,24 @@ function hrefFor(nextPage: number) {
   <h1>Заказы</h1>
   <div class="filters">
     {filters.map((filter) => (
-      <a href={filter.id ? `/admin/orders?status=${filter.id}` : '/admin/orders'} aria-current={active === filter.id ? 'page' : undefined}>
+      <a href={hrefFor(1, filter.id)} aria-current={active === filter.id ? 'page' : undefined}>
         {filter.label}
       </a>
     ))}
   </div>
-  <p class="muted">Всего {result.total}. Страница {result.page} из {result.pages}.</p>
+  <QuerySearch action="/admin/orders" query={q} label="Поиск по номеру заказа" placeholder="Номер заказа" hidden={active ? { status: active } : {}} />
+  <p class="muted catalog-count">Найдено {result.total}{result.pages > 1 && ` · страница ${result.page} из ${result.pages}`}</p>
   {result.orders.length === 0 ? (
     <div class="empty"><p>В этом списке заказов нет.</p></div>
   ) : (
     <div class="table">
       {result.orders.map((order) => (
-        <a class="tr" href={`/admin/orders/${order.id}`}>
-          <strong>{order.number}</strong>
-          <span class="wide">{order.customerName}<br /><span class="muted">{order.contact}</span></span>
-          <span>{formatPrice(order.total)}</span>
-          <span class="muted">{formatDate(order.createdAt)}</span>
+        <a class="tr order-row" href={`/admin/orders/${order.id}`}>
+          <strong class="order-number">{order.number}</strong>
+          <span class="order-buyer">{order.customerName}</span>
+          <span class="order-contact muted">{order.contact}</span>
+          <span class="order-total">{formatPrice(order.total)}</span>
+          <span class="order-date muted">{formatDate(order.createdAt)}</span>
           <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
         </a>
       ))}

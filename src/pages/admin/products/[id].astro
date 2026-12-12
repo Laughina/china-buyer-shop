@@ -19,6 +19,7 @@ const cover = product?.images.find((image) => image.isCover) ?? product?.images[
       productId={product.id}
       initial={{
         article: product.article,
+        category: product.category,
         name: product.name,
         description: product.description,
         price: String(product.price),

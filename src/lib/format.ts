@@ -20,6 +20,13 @@ export function statusLabel(status: string): string {
   return STATUS_LABEL[status] ?? status;
 }
 
+const plurals = new Intl.PluralRules('ru');
+
+export function productCountLabel(count: number): string {
+  const form = plurals.select(count);
+  return `${count} ${form === 'one' ? 'товар' : form === 'few' ? 'товара' : 'товаров'}`;
+}
+
 /** Склонение для фразы «N новый заказ». */
 export function newOrdersPhrase(count: number): string {
   const mod10 = count % 10;

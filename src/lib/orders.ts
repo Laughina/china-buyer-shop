@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import type { Order, OrderItem, Prisma } from '@prisma/client';
 import { MAX_QTY, ORDER_STATUSES, PRICE_MAX, type OrderStatus } from './constants';
+import { contactAction } from './contact';
 import type { Db } from './db';
 
 export type CartLineInput = {
@@ -45,47 +46,32 @@ export function isOrderStatus(value: string): value is OrderStatus {
 
 /**
  * Считает заказ по текущим ценам таблицы Product.
- * expectedPrice — то, что покупатель видел в корзине. Если цифра разошлась
- * и подтверждения нет, заказ не создаётся.
+ * expectedPrice — последняя цена, которую покупатель подтвердил для этой позиции.
+ * Любое расхождение возвращает новый расчёт без создания заказа.
  * В OrderItem.price пишется цена каталога, а не число из браузера.
  */
 export async function placeOrder(
   db: Db,
-  input: { name: string; contact: string; items: CartLineInput[]; confirmPriceChange: boolean },
+  input: { name: string; contact: string; items: CartLineInput[] },
 ): Promise<PlaceOrderResult> {
   const name = input.name.trim().replace(/\s+/g, ' ');
   const contact = input.contact.trim();
   if (name.length < 2 || name.length > 80) return { ok: false, error: 'Укажите имя (от 2 до 80 символов)' };
-  if (contact.length < 3 || contact.length > 120) return { ok: false, error: 'Укажите телефон или почту' };
+  if (!contactAction(contact)) return { ok: false, error: 'Укажите номер телефона или адрес электронной почты' };
 
   const merged = mergeLines(input.items);
   if (!merged.ok) return merged;
 
-  const quoted = await quote(db, merged.lines);
-  if (!quoted.ok) return quoted;
-  if (quoted.changed && !input.confirmPriceChange) {
-    return {
-      ok: false,
-      needsConfirmation: true,
-      lines: quoted.lines,
-      total: quoted.total,
-      previousTotal: quoted.previousTotal,
-    };
-  }
-
-  // Повторное чтение внутри транзакции: если цена успела измениться ещё раз,
-  // покупатель должен увидеть уже новую сумму, а не ту, что мы только что показали.
-  const saved = await db.$transaction(async (tx) => {
-    const again = await quote(tx, merged.lines);
-    if (!again.ok) return again;
-    const moved = again.lines.some((line, index) => line.price !== quoted.lines[index]?.price);
-    if (moved || (again.changed && !input.confirmPriceChange)) {
+  return db.$transaction(async (tx) => {
+    const current = await quote(tx, merged.lines);
+    if (!current.ok) return current;
+    if (current.changed) {
       return {
         ok: false as const,
         needsConfirmation: true as const,
-        lines: again.lines,
-        total: again.total,
-        previousTotal: again.previousTotal,
+        lines: current.lines,
+        total: current.total,
+        previousTotal: current.previousTotal,
       };
     }
 
@@ -95,9 +81,9 @@ export async function placeOrder(
         customerName: name,
         contact,
         status: 'new',
-        total: again.total,
+        total: current.total,
         items: {
-          create: again.lines.map((line) => ({
+          create: current.lines.map((line) => ({
             productId: line.productId,
             article: line.article,
             name: line.name,
@@ -108,12 +94,8 @@ export async function placeOrder(
         },
       },
     });
-    return order;
+    return { ok: true as const, orderNumber: order.number, total: order.total, id: order.id };
   });
-
-  if ('needsConfirmation' in saved) return saved;
-  if ('error' in saved) return saved;
-  return { ok: true, orderNumber: saved.number, total: saved.total, id: saved.id };
 }
 
 function mergeLines(items: CartLineInput[]): { ok: true; lines: MergedLine[] } | { ok: false; error: string } {
@@ -133,6 +115,7 @@ function mergeLines(items: CartLineInput[]): { ok: true; lines: MergedLine[] } |
       map.set(item.productId, { productId: item.productId, quantity: item.quantity, expectedPrice: item.expectedPrice });
       continue;
     }
+    if (prev.expectedPrice !== item.expectedPrice) return { ok: false, error: 'У одного товара указаны разные цены' };
     const quantity = prev.quantity + item.quantity;
     if (quantity > MAX_QTY) return { ok: false, error: `Количество — целое число от 1 до ${MAX_QTY}` };
     prev.quantity = quantity;
@@ -169,9 +152,13 @@ async function quote(
   return { ok: true, lines, total, previousTotal, changed: lines.some((line) => line.changed) };
 }
 
-export async function listOrders(db: Db, opts: { page: number; pageSize: number; status?: string }) {
+export async function listOrders(db: Db, opts: { page: number; pageSize: number; status?: string; q?: string }) {
   const page = opts.page > 0 ? opts.page : 1;
-  const where = opts.status && isOrderStatus(opts.status) ? { status: opts.status } : {};
+  const query = opts.q?.trim().toUpperCase();
+  const where = {
+    ...(opts.status && isOrderStatus(opts.status) ? { status: opts.status } : {}),
+    ...(query ? { number: { contains: query } } : {}),
+  };
   const total = await db.order.count({ where });
   const pages = Math.max(1, Math.ceil(total / opts.pageSize));
   const orders = await db.order.findMany({

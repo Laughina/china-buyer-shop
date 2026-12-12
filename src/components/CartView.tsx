@@ -1,17 +1,11 @@
 import RemoveCartItem from './RemoveCartItem';
-import { useEffect, useState } from 'react';
-import { cartTotal, readCart, setQuantity, type CartItem } from '../lib/cart';
+import QuantityStepper from './QuantityStepper';
+import { useCart } from './useCart';
+import { cartTotal, setQuantity } from '../lib/cart';
 import { formatPrice } from '../lib/format';
 
 export default function CartView() {
-  const [items, setItems] = useState<CartItem[]>([]);
-
-  useEffect(() => {
-    const sync = () => setItems(readCart());
-    sync();
-    window.addEventListener('lotus-cart', sync);
-    return () => window.removeEventListener('lotus-cart', sync);
-  }, []);
+  const items = useCart();
 
   if (!items.length) {
     return (
@@ -38,23 +32,11 @@ export default function CartView() {
               <div>{formatPrice(item.price)} за шт.</div>
             </div>
             <div className="line-actions qty-row">
-              <div className="stepper">
-                <button type="button" aria-label="Меньше" onClick={() => setQuantity(item.productId, item.quantity - 1)}>
-                  −
-                </button>
-                <input
-                  aria-label={`Количество: ${item.name}`}
-                  inputMode="numeric"
-                  value={item.quantity}
-                  onChange={(event) => {
-                    const next = Number(event.target.value);
-                    if (Number.isInteger(next)) setQuantity(item.productId, Math.min(99, Math.max(0, next)));
-                  }}
-                />
-                <button type="button" aria-label="Больше" onClick={() => setQuantity(item.productId, Math.min(99, item.quantity + 1))}>
-                  +
-                </button>
-              </div>
+              <QuantityStepper
+                label={`Количество: ${item.name}`}
+                value={item.quantity}
+                onCommit={(quantity) => setQuantity(item.productId, quantity)}
+              />
               <RemoveCartItem item={item} />
             </div>
           </article>

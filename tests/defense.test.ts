@@ -28,7 +28,6 @@ describe('сценарий защиты: цена и история заказа
     const first = await placeOrder(db, {
       name: 'Анна',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
     });
     expect(first.ok).toBe(true);
@@ -41,7 +40,6 @@ describe('сценарий защиты: цена и история заказа
     const blocked = await placeOrder(db, {
       name: 'Анна',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
     });
     expect(blocked.ok).toBe(false);
@@ -54,8 +52,7 @@ describe('сценарий защиты: цена и история заказа
     const second = await placeOrder(db, {
       name: 'Борис',
       contact: 'boris@example.com',
-      confirmPriceChange: true,
-      items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
+      items: [{ productId: product.id, quantity: 2, expectedPrice: blocked.lines[0]!.price }],
     });
     expect(second.ok).toBe(true);
     if (!second.ok) return;
@@ -72,28 +69,47 @@ describe('сценарий защиты: цена и история заказа
     expect(fresh?.total).toBe(1780);
   });
 
-  it('не даёт подменить цену из браузера', async () => {
-    const product = await mug();
-    const attack = await placeOrder(getDb(), {
-      name: 'Анна',
-      contact: 'buyer@example.com',
-      confirmPriceChange: true,
-      items: [{ productId: product.id, quantity: 2, expectedPrice: 1 }],
+  it('при повторной смене цены снова запрашивает согласие, даже если цена вернулась к исходной', async () => {
+    const db = getDb();
+    const product = await mug(890);
+    const order = (expectedPrice: number) => callApi(createOrder, {
+      body: {
+        name: 'Анна',
+        contact: '+7 (999) 123-45-67',
+        confirmPriceChange: true,
+        items: [{ productId: product.id, quantity: 2, expectedPrice }],
+      },
     });
-    expect(attack.ok).toBe(true);
-    if (!attack.ok) return;
-    expect(attack.total).toBe(1580);
 
-    const silent = await placeOrder(getDb(), {
-      name: 'Анна',
-      contact: 'buyer@example.com',
-      confirmPriceChange: false,
-      items: [{ productId: product.id, quantity: 2, expectedPrice: 1 }],
-    });
-    expect(silent.ok).toBe(false);
-    if (silent.ok || !('needsConfirmation' in silent)) throw new Error('ждали отказ без подтверждения');
-    expect(silent.total).toBe(1580);
-    expect(await getDb().order.count()).toBe(1);
+    const first = await order(790);
+    expect(first.status).toBe(409);
+    const quote = await first.json();
+    expect(quote.lines[0].price).toBe(890);
+
+    await db.product.update({ where: { id: product.id }, data: { price: 790 } });
+    const second = await order(quote.lines[0].price);
+    expect(second.status).toBe(409);
+    const updated = await second.json();
+    expect(updated.previousTotal).toBe(1780);
+    expect(updated.total).toBe(1580);
+    expect(await db.order.count()).toBe(0);
+
+    const confirmed = await order(updated.lines[0].price);
+    expect(confirmed.status).toBe(200);
+    expect((await confirmed.json()).total).toBe(1580);
+    expect(await db.order.count()).toBe(1);
+  });
+
+  it('просит исправить неверный контакт до создания заказа', async () => {
+    const product = await mug();
+    for (const contact of ['случайный текст', 'anna@', '12345', 'a@bad/domain.ru']) {
+      const response = await callApi(createOrder, {
+        body: { name: 'Анна', contact, items: [{ productId: product.id, quantity: 1, expectedPrice: 790 }] },
+      });
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toMatch(/телефон|почт/);
+    }
+    expect(await getDb().order.count()).toBe(0);
   });
 
   it('отклоняет пустое имя, нулевое количество и скрытый товар', async () => {
@@ -102,7 +118,6 @@ describe('сценарий защиты: цена и история заказа
     const noName = await placeOrder(db, {
       name: ' ',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
     });
     expect(noName.ok).toBe(false);
@@ -110,7 +125,6 @@ describe('сценарий защиты: цена и история заказа
     const badQty = await placeOrder(db, {
       name: 'Анна',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity: 0, expectedPrice: 790 }],
     });
     expect(badQty.ok).toBe(false);
@@ -119,7 +133,6 @@ describe('сценарий защиты: цена и история заказа
     const hidden = await placeOrder(db, {
       name: 'Анна',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity: 1, expectedPrice: 790 }],
     });
     expect(hidden.ok).toBe(false);
@@ -134,7 +147,6 @@ describe('сценарий защиты: цена и история заказа
       body: {
         name: 'Анна',
         contact: 'buyer@example.com',
-        confirmPriceChange: false,
         items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
       },
     });
@@ -147,7 +159,6 @@ describe('сценарий защиты: цена и история заказа
       body: {
         name: 'Анна',
         contact: 'buyer@example.com',
-        confirmPriceChange: false,
         items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
       },
     });

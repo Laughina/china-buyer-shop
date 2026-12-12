@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
+import { CATEGORIES } from './categories';
 import { MAX_IMAGES_PER_PRODUCT, PRICE_MAX } from './constants';
 import type { Db } from './db';
 import { visiblePhotos } from './legacy-photos';
@@ -11,6 +12,7 @@ export type ProductInput = {
   article: string;
   name: string;
   description: string;
+  category?: unknown;
   price: unknown;
   published: boolean;
   imageIds: number[];
@@ -107,6 +109,10 @@ export async function saveProduct(db: Db, userId: number, input: ProductInput, p
     description: input.description,
     price: price ?? Number.NaN,
   });
+  const category = typeof input.category === 'string' ? input.category.trim() : undefined;
+  if (input.category !== undefined && category !== '' && !CATEGORIES.some((name) => name === category)) {
+    validated.errors.category = 'Выберите категорию из списка';
+  }
   if (Object.keys(validated.errors).length) {
     return { ok: false, error: 'Проверьте поля формы', fields: validated.errors };
   }
@@ -119,39 +125,24 @@ export async function saveProduct(db: Db, userId: number, input: ProductInput, p
     return { ok: false, error: 'Товар с таким артикулом уже есть', fields: { article: 'Артикул уже занят' } };
   }
 
-  const searchBlob = normalizeSearch(`${validated.article} ${validated.name}`);
   const removedKeys: string[] = [];
 
   const saved = await db.$transaction(async (tx) => {
-    if (productId) {
-      const existing = await tx.product.findUnique({ where: { id: productId } });
-      if (!existing) return null;
-      const product = await tx.product.update({
-        where: { id: productId },
-        data: {
-          article: validated.article,
-          name: validated.name,
-          description: validated.description,
-          price: validated.price,
-          published: input.published,
-          searchBlob,
-        },
-      });
-      removedKeys.push(...(await syncImages(tx, product.id, input.imageIds, input.coverId)));
-      return product;
-    }
-
-    const product = await tx.product.create({
-      data: {
-        article: validated.article,
-        slug: await allocateSlug(tx, validated.name),
-        name: validated.name,
-        description: validated.description,
-        price: validated.price,
-        published: input.published,
-        searchBlob,
-      },
-    });
+    const existing = productId === undefined ? null : await tx.product.findUnique({ where: { id: productId } });
+    if (productId !== undefined && !existing) return null;
+    const savedCategory = category ?? existing?.category ?? '';
+    const data = {
+      article: validated.article,
+      name: validated.name,
+      description: validated.description,
+      category: savedCategory,
+      price: validated.price,
+      published: input.published,
+      searchBlob: normalizeSearch(`${validated.article} ${validated.name} ${savedCategory}`),
+    };
+    const product = existing
+      ? await tx.product.update({ where: { id: existing.id }, data })
+      : await tx.product.create({ data: { ...data, slug: await allocateSlug(tx, validated.name) } });
     removedKeys.push(...(await syncImages(tx, product.id, input.imageIds, input.coverId)));
     return product;
   });

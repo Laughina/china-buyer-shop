@@ -266,7 +266,7 @@ export async function commitImport(db: Db, buffer: Buffer) {
               name: row.name,
               description: row.description,
               price: row.price ?? existing.price,
-              searchBlob: normalizeSearch(`${row.article} ${row.name}`),
+              searchBlob: normalizeSearch(`${row.article} ${row.name} ${existing.category}`),
             },
           });
           productId = existing.id;

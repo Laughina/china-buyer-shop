@@ -153,7 +153,6 @@ async function main() {
     const first = await placeOrder(db, {
       name: 'Иван Петров',
       contact: 'buyer@example.com',
-      confirmPriceChange: false,
       items: [{ productId: mug.id, quantity: 2, expectedPrice: 790 }],
     });
     if (!first.ok) {
@@ -180,7 +179,6 @@ async function main() {
     const placed = await placeOrder(db, {
       name,
       contact,
-      confirmPriceChange: false,
       items: [{ productId: product.id, quantity, expectedPrice: product.price }],
     });
     if (!placed.ok) {
