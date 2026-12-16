@@ -3,6 +3,7 @@ const catalogArticles = new Set([
   'PB-20K', 'GAN-65', 'KEY-MINI', 'PAD-XL', 'HOLD-CAR', 'ORG-CBL',
   'BAG-20', 'SLEEVE-14', 'FAN-USB', 'LAMP-01', 'MOON-L', 'LED-5M',
   'SCALE-5', 'ICE-6', 'FOOD-3', 'BOTTLE-750', 'MASS-G', 'MIRROR-LED',
+  'CLOCK-RED', 'HAIR-OVAL', 'METER-D', 'PRESS-STEEL', 'FLASH-32', 'HUB-4', 'MIC-USB', 'SOUND-USB',
 ]);
 const examples = new Set(['PAD-XL', 'FAN-USB', 'MOON-L', 'SCALE-5', 'FOOD-3']);
 

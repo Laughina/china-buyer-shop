@@ -31,7 +31,7 @@ const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextP
     <QuerySearch action="/#catalog" query={rawQuery} label="Поиск по каталогу" placeholder="Название или артикул" hidden={category ? { cat: category } : {}} />
     <nav aria-label="Категории">
       <ResponsiveMenu variant="categories" label={category || 'Категории'}>
-        {['', ...CATEGORIES].map((name) => (
+        {['', 'Для ПК', ...CATEGORIES].map((name) => (
           <a class="chip" href={`/${catalogQuery(name, rawQuery)}#catalog`} aria-current={category === name ? 'page' : undefined}>{name || 'Все'}</a>
         ))}
       </ResponsiveMenu>

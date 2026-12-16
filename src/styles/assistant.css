@@ -40,7 +40,7 @@
 .lotus-log a:hover, .lotus-log button:hover { border-color: currentColor; }
 .lotus-chat small { display: block; color: var(--color-muted); margin-top: 4px; }
 .lotus-chat footer { padding: 8px 15px 15px; }
-.lotus-chat form { margin-top: 10px; }
+.lotus-chat form { margin-top: 6px; }
 .lotus-chat input { min-width: 0; flex: 1; border-radius: 22px; background: var(--color-canvas); padding: 11px 14px; font-size: 16px; }
 .lotus-chat button:disabled { opacity: .5; cursor: default; }
 body:has(.lotus-chat[open]) { overflow: hidden; }

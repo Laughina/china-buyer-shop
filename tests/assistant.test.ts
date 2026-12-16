@@ -36,3 +36,18 @@ it('не пересылает номер заказа провайдеру', asy
   expect((await answer('Где LT-K7M2Q9PX?', [], catalog, 'test')).link).toBe('/order');
   expect(request).not.toHaveBeenCalled();
 });
+
+const pcCatalog = ['BRUSH-12', 'ICE-6', 'ORG-CBL', 'KEY-MINI', 'MOUSE-W', 'PAD-XL', 'MIC-USB']
+  .map((article, id) => ({ ...catalog[0], id, article, name: 'Товар для дома', price: id === 4 ? 790 : 1200 }));
+
+it('подбирает периферию для ПК без совпадений по предлогу', async () => {
+  const reply = await answer('Что лучше взять для ПК', [], pcCatalog);
+  expect(reply.items?.map(p => p.article)).toEqual(['MOUSE-W', 'KEY-MINI', 'PAD-XL']);
+  expect((await answer('Для компа до 800 ₽', [], pcCatalog)).items).toEqual([pcCatalog[4]]);
+  expect((await answer('Что взять для звонков на ПК?', [], pcCatalog)).items).toEqual([pcCatalog[6]]);
+});
+
+it('не допускает посторонние товары даже в подборке DeepSeek', async () => {
+  mockDecision({ topic: 'products', ids: [0, 1, 2] });
+  expect((await answer('А для компьютера?', [], pcCatalog, 'test')).items?.map(p => p.id)).toEqual([4, 3, 5]);
+});

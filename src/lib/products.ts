@@ -1,5 +1,5 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
-import { CATEGORIES } from './categories';
+import { CATEGORIES, PC_ARTICLES } from './categories';
 import { MAX_IMAGES_PER_PRODUCT, PRICE_MAX } from './constants';
 import type { Db } from './db';
 import { visiblePhotos } from './legacy-photos';
@@ -180,11 +180,13 @@ async function withVisiblePhotos(product: Prisma.ProductGetPayload<{ include: ty
 export async function listPublished(db: Db, opts: { page: number; pageSize: number; q: string; category?: string }) {
   const page = opts.page > 0 ? opts.page : 1;
   const q = searchNeedle(opts.q);
+  const pcSearch = /^(для )?(пк|pc|компьютер[а]?)$/.test(q);
   const category = (opts.category ?? '').trim();
   const where = {
     published: true,
-    ...(category ? { category } : {}),
-    ...(q ? { searchBlob: { contains: q } } : {}),
+    ...(category && category !== 'Для ПК' ? { category } : {}),
+    ...(category === 'Для ПК' || pcSearch ? { article: { in: PC_ARTICLES } } : {}),
+    ...(q && !pcSearch ? { searchBlob: { contains: q } } : {}),
   };
   const total = await db.product.count({ where });
   const pages = Math.max(1, Math.ceil(total / opts.pageSize));

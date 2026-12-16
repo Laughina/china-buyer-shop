@@ -55,7 +55,7 @@ export default function Assistant() {
         </header>
         <div className="lotus-log" ref={log} role="log" aria-live="polite">
           <p>Здравствуйте! Помогу выбрать товар или разобраться с заказом. Что вас интересует?</p>
-          {!messages.length && ['Товары до 1 000 ₽', 'Как оформить заказ?', 'Как узнать статус?'].map(q =>
+          {!messages.length && ['Что лучше взять для ПК?', 'Товары до 1 000 ₽', 'Как оформить заказ?', 'Как узнать статус?'].map(q =>
             <button key={q} onClick={() => ask(q)}>{q}</button>)}
           {messages.map((m,i) => <div key={i} className={m.mine ? 'mine' : ''}>
             <p>{m.text}</p>
@@ -68,7 +68,6 @@ export default function Assistant() {
           {busy && <p>Проверяю…</p>}
         </div>
         <footer>
-          <small>Вопрос может обрабатываться DeepSeek. Не пишите личные данные.</small>
           <form onSubmit={e => { e.preventDefault(); ask(value); }}>
             <input ref={input} placeholder="Спросите о товаре…" aria-label="Ваш вопрос" maxLength={500}
               autoComplete="off" value={value} onChange={e => setValue(e.target.value)} />
