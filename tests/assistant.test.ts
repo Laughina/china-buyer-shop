@@ -51,3 +51,27 @@ it('не допускает посторонние товары даже в по
   mockDecision({ topic: 'products', ids: [0, 1, 2] });
   expect((await answer('А для компьютера?', [], pcCatalog, 'test')).items?.map(p => p.id)).toEqual([4, 3, 5]);
 });
+
+const kitchen = [
+  ...catalog,
+  ...['ICE-6', 'FOOD-3', 'PRESS-STEEL', 'SCALE-5'].map((article, i) => ({
+    ...catalog[0], id: i + 3, name: article, article, category: 'Кухня', price: 500 + i * 100,
+  })),
+];
+
+it.each(['Что лучше взять для кухни', 'На кухню', 'Кухня', 'Кухонные товары'])('распознаёт %s без ключа', async q => {
+  expect((await answer(q, [], kitchen)).items?.map(p => p.article)).toEqual(['SCALE-5', 'FOOD-3', 'PRESS-STEEL']);
+});
+
+it('обрабатывает ошибочный отказ модели и соблюдает бюджет', async () => {
+  mockDecision({ topic: 'outside', ids: [] });
+  const reply = await answer('Что лучше взять для кухни до 600 ₽?', [], kitchen, 'test');
+  expect(reply.items?.map(p => p.article)).toEqual(['FOOD-3', 'ICE-6']);
+});
+
+it('при сбое API не предлагает товары из другого раздела', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 401 })));
+  const reply = await answer('Что взять для кухни?', [], kitchen, 'test');
+  expect(reply.items).toHaveLength(3);
+  expect(reply.items?.every(p => p.category === 'Кухня')).toBe(true);
+});
