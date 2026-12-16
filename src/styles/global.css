@@ -274,6 +274,7 @@
   border: 1px solid var(--color-line);
 }
 .thumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.thumbs + .muted { margin-top: 0.65rem; font-size: 0.9rem; line-height: 1.5; }
 .thumbs button { padding: 0; border-radius: 0.8rem; border: 2px solid transparent; background: none; cursor: pointer; }
 .thumbs button[aria-current='true'] { border-color: var(--color-ink); }
 .thumbs img { width: 4.6rem; height: 4.6rem; object-fit: cover; border-radius: 0.6rem; }

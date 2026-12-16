@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
-import { hasCatalogPhoto } from './catalog-photos';
+import { catalogArticle, catalogFileKey, hasCatalogPhoto } from './catalog-photos';
 import { variantPath } from './images';
 import thumbnailHashes from './legacy-thumbnail-hashes.json';
 
@@ -9,6 +9,7 @@ import thumbnailHashes from './legacy-thumbnail-hashes.json';
 const fingerprints: Record<string, string[]> = thumbnailHashes;
 
 export async function thumbnailType(fileKey: string) {
+  if (catalogArticle(fileKey)) return 'photo';
   const path = variantPath(fileKey, 'thumb');
   try {
     const matches = fingerprints[(await stat(path)).size];
@@ -29,7 +30,7 @@ export async function visiblePhotos<T extends { fileKey: string }>(article: stri
   // В старой базе одна запись ведёт на согласованное фото из публичного каталога.
   if (!photos.length && hasCatalogPhoto(article)) {
     const old = images[kinds.indexOf('artwork')];
-    if (old) return [old];
+    if (old) return [{ ...old, fileKey: catalogFileKey(article) }];
   }
   return photos;
 }

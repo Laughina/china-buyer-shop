@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { catalogMediaUrl } from './catalog-photos';
+import { catalogArticle, catalogMediaUrl, catalogPhotoUrl } from './catalog-photos';
 import sharp from 'sharp';
 import { MAX_IMAGE_BYTES } from './constants';
 
@@ -16,6 +16,8 @@ export function newFileKey(): string {
 }
 
 export function publicVariant(fileKey: string, kind: 'thumb' | 'full', article?: string): string {
+  const builtIn = catalogArticle(fileKey);
+  if (builtIn) return catalogPhotoUrl(builtIn, kind);
   return catalogMediaUrl(`/media/${fileKey}/${kind}`, article);
 }
 
@@ -92,6 +94,7 @@ export async function saveVariants(fileKey: string, files: { thumb: Buffer; full
 }
 
 export function removeImageFiles(fileKey: string): void {
+  if (catalogArticle(fileKey)) return;
   for (const kind of ['thumb', 'full'] as const) {
     fs.rmSync(variantPath(fileKey, kind), { force: true });
   }

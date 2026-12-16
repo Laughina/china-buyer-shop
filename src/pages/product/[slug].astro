@@ -2,6 +2,7 @@
 import AddToCart from '../../components/AddToCart';
 import Gallery from '../../components/Gallery';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import { catalogExample } from '../../lib/catalog-photos';
 import { catalogQuery } from '../../lib/categories';
 import { getDb } from '../../lib/db';
 import { formatPrice, pageFromQuery } from '../../lib/format';
@@ -18,6 +19,8 @@ const images = (product?.images ?? []).map((image) => ({
   fullUrl: publicVariant(image.fileKey, 'full', product?.article),
 }));
 const cover = product?.images.find((image) => image.isCover) ?? product?.images[0];
+const example = cover && images.length === 1 && catalogExample(cover.fileKey);
+if (example) images.push(example);
 const params = Astro.url.searchParams;
 const context = catalogQuery(params.get('cat') ?? '', params.get('q') ?? '', pageFromQuery(params.get('page')));
 ---

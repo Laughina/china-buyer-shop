@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type Photo = { thumbUrl: string; fullUrl: string };
+type Photo = { thumbUrl: string; fullUrl: string; example?: boolean };
 
 export default function Gallery({ images, alt }: { images: Photo[]; alt: string }) {
   const [active, setActive] = useState(0);
@@ -11,14 +11,14 @@ export default function Gallery({ images, alt }: { images: Photo[]; alt: string 
 
   return (
     <div>
-      <img className="gallery-main" src={current.fullUrl} alt={alt} width="1400" height="1400" fetchPriority="high" decoding="async" />
+      <img className="gallery-main" src={current.fullUrl} alt={current.example ? `Пример использования — ${alt}` : alt} width="1400" height="1400" fetchPriority="high" decoding="async" />
       {images.length > 1 ? (
         <div className="thumbs">
           {images.map((image, index) => (
             <button
               key={image.fullUrl}
               type="button"
-              aria-label={`Фото ${index + 1}`}
+              aria-label={image.example ? 'Пример использования' : `Фото ${index + 1}`}
               aria-current={index === active}
               onClick={() => setActive(index)}
             >
@@ -27,6 +27,7 @@ export default function Gallery({ images, alt }: { images: Photo[]; alt: string 
           ))}
         </div>
       ) : null}
+      {current.example && <p className="muted" role="status">Пример использования. Модель и цвет могут отличаться.</p>}
     </div>
   );
 }
