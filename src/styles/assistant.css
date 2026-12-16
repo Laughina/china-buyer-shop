@@ -1,0 +1,47 @@
+.lotus-launch, .lotus-chat {
+  position: fixed;
+  inset: auto max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) auto;
+  box-shadow: 0 8px 30px #12141730;
+}
+.lotus-launch, .lotus-chat button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 999px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.lotus-launch, .lotus-chat form button { background: var(--color-accent); color: white; }
+.lotus-launch { z-index: 18; width: 58px; height: 58px; }
+.lotus-launch:hover, .lotus-chat form button:hover { background: var(--color-accent-dark); }
+.lotus-chat {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 22px;
+  width: min(390px, 100vw - 32px);
+  height: min(580px, 100dvh - 48px);
+  color: var(--color-ink);
+  background: white;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.lotus-chat::backdrop { background: #10152035; }
+.lotus-chat section { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.lotus-chat header, .lotus-chat form { display: flex; align-items: center; gap: 10px; }
+.lotus-chat header { padding: 10px 12px 10px 18px; font: 700 16px var(--font-display); }
+.lotus-chat header > svg { color: var(--color-accent); }
+.lotus-chat header button { margin-left: auto; background: var(--color-canvas); }
+.lotus-log { padding: 16px; overflow-y: auto; overscroll-behavior: contain; background: var(--color-canvas); overflow-wrap: anywhere; }
+.lotus-log p, .lotus-log a { display: block; width: fit-content; margin: 0 0 10px; padding: 11px 14px; background: white; border-radius: 16px 16px 16px 4px; }
+.lotus-log .mine p { margin-left: auto; background: var(--color-ink); color: white; border-radius: 16px 16px 4px; }
+.lotus-log button, .lotus-log a { color: var(--color-accent-dark); border: 1px solid #efcdcc; }
+.lotus-log button { margin-top: 8px; padding: 0 14px; background: white; }
+.lotus-log a:hover, .lotus-log button:hover { border-color: currentColor; }
+.lotus-chat small { display: block; color: var(--color-muted); margin-top: 4px; }
+.lotus-chat footer { padding: 8px 15px 15px; }
+.lotus-chat form { margin-top: 10px; }
+.lotus-chat input { min-width: 0; flex: 1; border-radius: 22px; background: var(--color-canvas); padding: 11px 14px; font-size: 16px; }
+.lotus-chat button:disabled { opacity: .5; cursor: default; }
+body:has(.lotus-chat[open]) { overflow: hidden; }
+body:has(.lotus-launch) .site-footer { padding-right: 80px; }
