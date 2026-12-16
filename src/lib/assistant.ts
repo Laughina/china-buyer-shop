@@ -39,7 +39,7 @@ const sections: [RegExp, string][] = [
 ];
 const kitchenOrder = ['SCALE-5', 'FOOD-3', 'PRESS-STEEL', 'ICE-6', 'MUG-350', 'BOTTLE-750'];
 
-export async function answer(question: string, previous: unknown, catalog: Item[], key?: string): Promise<Reply> {
+export async function answer(question: string, previous: unknown, catalog: Item[], cloud?: { accountId?: string; token?: string }): Promise<Reply> {
   if (/@|(?:\d[ ()+-]*){10}|\bLT-[a-z0-9]{6,}|\bsk-[a-z0-9_-]{10,}/i.test(question)) {
     return { ...answers.status, text: 'Не отправляйте контакты, ключи или номера заказов в чат. Для проверки заказа есть отдельная страница.' };
   }
@@ -53,17 +53,20 @@ export async function answer(question: string, previous: unknown, catalog: Item[
   const last = select(previous, catalog);
   const candidates = (pc ? PC_ARTICLES.flatMap(code => catalog.filter(p => p.article === code)) : catalog)
     .filter(p => p.price <= max && (!category || p.category === category));
-  if (!key) console.info('Lotus assistant: local (no API key)');
-  if (key) {
+  const account = cloud?.accountId?.trim();
+  const token = cloud?.token?.trim();
+  if (!token || !account || !/^[a-f0-9]{32}$/i.test(account)) {
+    console.info('Lotus assistant: local (missing Workers AI credentials or invalid account ID)');
+  } else {
     let status: number | undefined;
     try {
-      const response = await fetch('https://api.deepseek.com/chat/completions', {
+      const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${account}/ai/v1/chat/completions`, {
         method: 'POST', signal: AbortSignal.timeout(12000), redirect: 'error',
-        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          model: process.env.DEEPSEEK_MODEL || 'deepseek-v4-flash',
-          thinking: { type: 'disabled' }, temperature: 0, max_tokens: 120,
-          response_format: { type: 'json_object' },
+          model: '@cf/qwen/qwen3.8-27b',
+          reasoning_effort: 'low',
+          max_completion_tokens: 640,
           messages: [
             { role: 'system', content: instructions },
             { role: 'user', content: JSON.stringify({ question, previous: last.map(p => p.id), catalog: candidates }) },
@@ -72,10 +75,11 @@ export async function answer(question: string, previous: unknown, catalog: Item[
       });
       status = response.status;
       if (!response.ok) throw new Error();
-      const decision = JSON.parse((await response.json()).choices[0].message.content);
+      const content: string = (await response.json()).choices[0].message.content;
+      const decision = JSON.parse(content.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''));
       const known = typeof decision?.topic === 'string' && Object.hasOwn(answers, decision.topic);
       const topic = known || decision?.topic === 'products' ? decision.topic : 'invalid';
-      console.info('Lotus assistant: DeepSeek HTTP', status, topic);
+      console.info('Lotus assistant: Qwen HTTP', status, topic);
       if (topic === 'products') {
         const picked = select(decision.ids, candidates);
         if ((!pc && !category) || (picked.length && picked.length === decision.ids.length)) return products(picked);
@@ -85,7 +89,7 @@ export async function answer(question: string, previous: unknown, catalog: Item[
         return answers.outside;
       }
     } catch {
-      console.warn('Lotus assistant: local after DeepSeek', status ?? 'network error or timeout');
+      console.warn('Lotus assistant: local after Qwen', status ?? 'network error or timeout');
     }
   }
 

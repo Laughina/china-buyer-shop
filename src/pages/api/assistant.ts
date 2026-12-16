@@ -32,5 +32,8 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     select: { id: true, name: true, slug: true, description: true, category: true, article: true, price: true },
   });
   const catalog = rows.map(p => ({ ...p, description: p.description.slice(0, 350) }));
-  return json(await answer(question, data.previous, catalog, process.env.DEEPSEEK_API_KEY));
+  return json(await answer(question, data.previous, catalog, {
+    accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+    token: process.env.CLOUDFLARE_API_TOKEN,
+  }));
 };
