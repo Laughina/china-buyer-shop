@@ -1,17 +1,17 @@
 import { getDb } from '../../../../lib/db';
 import { requireUser } from '../../../../lib/guards';
-import { api, json, readToken, redirect, wantsJson } from '../../../../lib/http';
-import { deleteOperator } from '../../../../lib/staff';
+import { api, json, readBody, readToken } from '../../../../lib/http';
+import { changeStaff } from '../../../../lib/staff';
 
-export const POST = api(async ({ request, cookies, params }) => {
-  await requireUser(getDb(), readToken(cookies), ['admin']);
-  const id = Number(params.id);
-  if (!Number.isInteger(id)) return json({ error: 'Некорректный сотрудник' }, 400);
-  const result = await deleteOperator(getDb(), id);
-  if (!result.ok) {
-    if (wantsJson(request)) return json(result, 400);
-    return redirect(`/admin/staff?error=${encodeURIComponent(result.error)}`);
-  }
-  if (wantsJson(request)) return json({ ok: true });
-  return redirect('/admin/staff?ok=deleted');
+export const PATCH = api(async ({ cookies, params, request }) => {
+  const actor = await requireUser(getDb(), readToken(cookies), ['admin']);
+  const input = await readBody(request);
+  const result = await changeStaff(actor.id, Number(params.id), input.role);
+  return json(result, result.error ? 400 : 200);
+});
+
+export const POST = api(async ({ params, cookies }) => {
+  const actor = await requireUser(getDb(), readToken(cookies), ['admin']);
+  const result = await changeStaff(actor.id, Number(params.id), undefined, true);
+  return json(result, result.error ? 400 : 200);
 });

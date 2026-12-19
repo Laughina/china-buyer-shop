@@ -3,12 +3,14 @@ import StaffPanel from '../../components/StaffPanel';
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import { getDb } from '../../lib/db';
 
-const users = await getDb().user.findMany({ orderBy: { id: 'asc' } });
+const actor = Astro.locals.user;
+if (actor?.role !== 'admin') return Astro.redirect('/admin');
+const initial = await getDb().user.findMany({
+  select: { id: true, email: true, name: true, role: true },
+  orderBy: { id: 'asc' },
+});
+Astro.response.headers.set('Cache-Control', 'private, no-store');
 ---
-
 <AdminLayout title="Сотрудники">
-  <StaffPanel
-    client:load
-    initial={users.map((user) => ({ id: user.id, name: user.name, email: user.email, role: user.role }))}
-  />
+  <StaffPanel client:load initial={initial} currentId={actor.id} />
 </AdminLayout>
