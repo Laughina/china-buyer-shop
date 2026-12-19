@@ -6,6 +6,7 @@ import { defineConfig } from 'astro/config';
 // SSR: страницы каталога и кабинета собираются на сервере при каждом запросе.
 export default defineConfig({
   output: 'server',
+  security: { allowedDomains: [{ protocol: 'http', hostname: '81.90.24.194', port: '11111' }] },
   adapter: node({ mode: 'standalone' }),
   // Панель Astro на защите только мешает показывать витрину.
   devToolbar: { enabled: false },

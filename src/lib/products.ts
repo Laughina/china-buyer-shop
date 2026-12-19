@@ -177,13 +177,14 @@ async function withVisiblePhotos(product: Prisma.ProductGetPayload<{ include: ty
   return { ...product, images };
 }
 
-export async function listPublished(db: Db, opts: { page: number; pageSize: number; q: string; category?: string }) {
+export async function listPublished(db: Db, opts: { favorites?: number[]; sort?: string; page: number; pageSize: number; q: string; category?: string }) {
   const page = opts.page > 0 ? opts.page : 1;
   const q = searchNeedle(opts.q);
   const pcSearch = /^(для )?(пк|pc|компьютер[а]?)$/.test(q);
   const category = (opts.category ?? '').trim();
   const where = {
     published: true,
+    ...(opts.favorites ? { id: { in: opts.favorites } } : {}),
     ...(category && category !== 'Для ПК' ? { category } : {}),
     ...(category === 'Для ПК' || pcSearch ? { article: { in: PC_ARTICLES } } : {}),
     ...(q && !pcSearch ? { searchBlob: { contains: q } } : {}),
@@ -192,7 +193,8 @@ export async function listPublished(db: Db, opts: { page: number; pageSize: numb
   const pages = Math.max(1, Math.ceil(total / opts.pageSize));
   const items = await db.product.findMany({
     where,
-    orderBy: { id: 'desc' },
+    orderBy: opts.sort === 'popular' ? [{ orderItems: { _count: 'desc' } }, { id: 'desc' }]
+      : opts.sort === 'asc' || opts.sort === 'desc' ? [{ price: opts.sort }, { id: 'desc' }] : { id: 'desc' },
     skip: (page - 1) * opts.pageSize,
     take: opts.pageSize,
     include: orderedImages,

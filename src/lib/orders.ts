@@ -75,6 +75,13 @@ export async function placeOrder(
       };
     }
 
+    // SQLite сериализует записи в этой транзакции. NULL означает поставку под заказ.
+    for (const line of current.lines) {
+      await tx.product.updateMany({
+        where: { id: line.productId, stock: { not: null } },
+        data: { stock: { decrement: line.quantity } },
+      });
+    }
     const order = await tx.order.create({
       data: {
         number: makeOrderNumber(),
@@ -135,6 +142,9 @@ async function quote(
     const product = byId.get(item.productId);
     if (!product || !product.published) {
       return { ok: false, error: 'Один из товаров больше недоступен. Уберите его из корзины.' };
+    }
+    if (product.stock !== null && product.stock < item.quantity) {
+      return { ok: false, error: `«${product.name}» — осталось ${product.stock} шт. Измените количество в корзине.` };
     }
     lines.push({
       productId: product.id,

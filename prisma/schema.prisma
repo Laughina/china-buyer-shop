@@ -26,6 +26,7 @@ model Product {
   slug        String         @unique
   name        String
   description String
+  stock       Int?
   price       Int
   /// Группа на витрине: Электроника, Дом, Кухня и т.д. Пустая строка — без группы.
   category    String         @default("")

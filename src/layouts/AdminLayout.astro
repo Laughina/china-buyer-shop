@@ -46,7 +46,8 @@ function current(href: string) {
             Заказы {fresh > 0 && <span class="badge-count">{fresh}</span>}
           </a>
           {user.role === 'admin' && <>
-            <a href="/admin/products" aria-current={current('/admin/products')}>Товары</a>
+            <a href="/admin/products" aria-current={path === '/admin/products/stock' ? undefined : current('/admin/products')}>Товары</a>
+            <a href="/admin/products/stock" aria-current={path === "/admin/products/stock" ? "page" : undefined}>Склад</a>
             <a href="/admin/import" aria-current={current('/admin/import')}>Импорт</a>
             <a href="/admin/staff" aria-current={current('/admin/staff')}>Сотрудники</a>
           </>}

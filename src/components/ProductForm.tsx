@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm';
 import { useState } from 'react';
 import { CATEGORIES } from '../lib/categories';
 import { go } from '../lib/go';
@@ -55,7 +56,7 @@ export default function ProductForm({
   const uploading = rows.some((row) => row.state === 'uploading');
 
   async function uploadOne(file: File) {
-    const key = `${file.name}-${file.size}-${crypto.randomUUID()}`;
+    const key = `${file.name}-${file.size}-${crypto.getRandomValues(new Uint32Array(2)).join('-')}`;
     setRows((prev) => [...prev, { key, name: file.name, state: 'uploading' }]);
     if (file.size > MAX_BYTES) {
       setRows((prev) => prev.map((row) => (row.key === key ? { ...row, state: 'error', message: 'Файл больше 5 МБ' } : row)));
@@ -134,7 +135,7 @@ export default function ProductForm({
 
   async function destroy() {
     if (!productId) return;
-    if (!window.confirm('Удалить товар? В старых заказах название и цена сохранятся.')) return;
+    if (!await confirmAction('Удалить товар? В старых заказах название и цена сохранятся.')) return;
     const response = await fetch(`/api/admin/products/${productId}`, { method: 'DELETE' });
     if (!response.ok) {
       const data = (await response.json()) as { error?: string };

@@ -13,10 +13,22 @@ const [products, progress, done] = await Promise.all([
   db.order.count({ where: { status: 'done' } }),
 ]);
 const user = Astro.locals.user;
+const sales = user?.role === 'admin' ? await db.order.aggregate({where:{status:'done'},_sum:{total:true},_avg:{total:true}}) : null;
+const leaders = sales ? await db.orderItem.groupBy({
+  by:['article','name'], where:{order:{status:'done'}}, _sum:{quantity:true}, orderBy:{_sum:{quantity:'desc'}}, take:5
+}) : [];
 ---
 
 <AdminLayout title="Обзор">
   <div class="stack">
+    {sales && <details class="report" open>
+      <summary>Продажи · выполненные заказы</summary>
+      <div class="metrics"><span>Выручка<b>{formatPrice(sales._sum.total ?? 0)}</b></span>
+        <span>Средний чек<b>{formatPrice(Math.round(sales._avg.total ?? 0))}</b></span><span>Заказов<b>{done}</b></span></div>
+      {leaders.length ? leaders.map(row => <label>{row.name} · {row._sum.quantity} шт.
+        <progress value={row._sum.quantity ?? 0} max={leaders[0]._sum.quantity || 1}></progress></label>) :
+        <p class="muted">Здесь появятся пять самых продаваемых товаров.</p>}
+    </details>}
     <div class="stats">
       <a class="stat-card" href="/admin/orders?status=new">
         <span>Новые</span>

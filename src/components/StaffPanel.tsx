@@ -1,3 +1,4 @@
+import { confirmAction } from '../lib/confirm';
 import { useState, type FormEvent } from 'react';
 import { Trash2, UserPlus } from 'lucide-react';
 
@@ -43,16 +44,16 @@ export default function StaffPanel({ initial, currentId }: { initial: Person[]; 
     });
   }
 
-  function change(person: Person, role: string) {
+  async function change(person: Person, role: string) {
     const title = role === 'admin' ? 'Администратор' : 'Оператор';
-    if (!window.confirm(`Назначить роль «${title}» сотруднику ${person.name}?`)) return;
+    if (!await confirmAction(`Назначить роль «${title}» сотруднику ${person.name}?`)) return;
     void save('/' + person.id, 'PATCH', { role }, 'Роль изменена', () => {
       setPeople(list => list.map(item => item.id === person.id ? { ...item, role } : item));
     });
   }
 
-  function remove(person: Person) {
-    if (!window.confirm(`Удалить сотрудника ${person.name} и закрыть доступ к кабинету?`)) return;
+  async function remove(person: Person) {
+    if (!await confirmAction(`Удалить сотрудника ${person.name} и закрыть доступ к кабинету?`)) return;
     void save('/' + person.id, 'POST', {}, 'Сотрудник удалён', () => {
       setPeople(list => list.filter(item => item.id !== person.id));
     });

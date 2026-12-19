@@ -10,6 +10,7 @@ type Product = {
   article: string;
   name: string;
   price: number;
+  stock?: number | null;
   image: string | null;
 };
 
@@ -18,7 +19,10 @@ export default function AddToCart({ product, compact = false }: { product: Produ
   const items = useCart();
   const inCart = items.find((item) => item.productId === product.id)?.quantity ?? 0;
 
+  const limit = Math.min(product.stock ?? MAX_QTY, MAX_QTY);
+  if (!limit) return null;
   function add() {
+    if (!compact) setQty(1);
     addToCart({
       productId: product.id,
       article: product.article,
@@ -34,7 +38,7 @@ export default function AddToCart({ product, compact = false }: { product: Produ
       <div className="card-quantity">
         <button type="button" aria-label={`Уменьшить количество: ${product.name}`} onClick={() => setQuantity(product.id, inCart - 1)}>−</button>
         <span aria-live="polite">В корзине · {inCart}</span>
-        <button type="button" aria-label={`Добавить ещё: ${product.name}`} disabled={inCart >= MAX_QTY} onClick={add}>+</button>
+        <button type="button" aria-label={`Добавить ещё: ${product.name}`} disabled={inCart >= limit} onClick={add}>+</button>
       </div>
     ) : (
       <button className="btn btn-primary btn-small" type="button" onClick={add}>В корзину</button>
@@ -44,8 +48,8 @@ export default function AddToCart({ product, compact = false }: { product: Produ
   return (
     <div className="stack">
       <div className="qty-row">
-        <QuantityStepper label="Количество" value={qty} onCommit={setQty} />
-        <button className="btn btn-primary" type="button" onClick={add}>
+        <QuantityStepper label="Количество" max={Math.max(1,limit-inCart)} value={qty} onCommit={setQty} />
+        <button className="btn btn-primary" disabled={inCart + qty > limit} type="button" onClick={add}>
           В корзину · {formatPrice(product.price * qty)}
         </button>
       </div>

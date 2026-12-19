@@ -1,4 +1,5 @@
 ---
+import Favorite from '../components/Favorite';
 import AddToCart from '../components/AddToCart';
 import Pagination from '../components/Pagination.astro';
 import QuerySearch from '../components/QuerySearch.astro';
@@ -14,10 +15,20 @@ import { listPublished } from '../lib/products';
 const rawQuery = Astro.url.searchParams.get('q') ?? '';
 const category = Astro.url.searchParams.get('cat') ?? '';
 const page = pageFromQuery(Astro.url.searchParams.get('page'));
-const result = await listPublished(getDb(), { page, pageSize: CATALOG_PAGE_SIZE, q: rawQuery, category });
+const sort = Astro.url.searchParams.get('sort') || '';
+const saved = Astro.url.searchParams.has('saved');
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const ids = (Astro.cookies.get('lotus_saved')?.value || '').split('.').map(Number).filter(Number.isSafeInteger).slice(0,150);
+const filters = { ...(sort ? { sort } : {}), ...(saved ? { saved: '1' } : {}) };
+function link(cat: string, page = 1, extra: Record<string,string> = filters) {
+  const params = new URLSearchParams(catalogQuery(cat, rawQuery, page));
+  for (const [k,v] of Object.entries(extra)) if (v) params.set(k,v);
+  return '/?' + params + '#catalog';
+}
+const result = await listPublished(getDb(), { page, pageSize: CATALOG_PAGE_SIZE, q: rawQuery, category, sort, favorites: saved ? ids : undefined });
 
 const context = catalogQuery(category, rawQuery, result.page);
-const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextPage)}#catalog`;
+const hrefFor = (nextPage: number) => link(category, nextPage);
 ---
 
 <BaseLayout title="Каталог">
@@ -28,19 +39,32 @@ const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextP
     <a class="btn btn-primary" href="#catalog">Смотреть каталог</a>
   </section>
   <div class="catalog-toolbar" id="catalog">
-    <QuerySearch action="/#catalog" query={rawQuery} label="Поиск по каталогу" placeholder="Название или артикул" hidden={category ? { cat: category } : {}} />
+    <QuerySearch action="/#catalog" query={rawQuery} label="Поиск по каталогу" placeholder="Название или артикул" hidden={{...filters, cat:category}} />
     <nav aria-label="Категории">
       <ResponsiveMenu variant="categories" label={category || 'Категории'}>
         {['', 'Для ПК', ...CATEGORIES].map((name) => (
-          <a class="chip" href={`/${catalogQuery(name, rawQuery)}#catalog`} aria-current={category === name ? 'page' : undefined}>{name || 'Все'}</a>
+          <a class="chip" href={link(name)} aria-current={category === name ? 'page' : undefined}>{name || 'Все'}</a>
         ))}
       </ResponsiveMenu>
     </nav>
   </div>
 
+  <div class="actions" style="margin-block:1rem">
+    <a class="chip" href={link(category,1,{sort,saved:saved?'':'1'})} aria-current={saved?'page':undefined}>{saved ? '♥ Показать все' : '♡ Избранное'}</a>
+    <select class="input" style="width:auto;max-width:100%" aria-label="Сортировка" id="sort-products">
+      {[['','Сначала новые'],['asc','Сначала дешевле'],['desc','Сначала дороже'],['popular','По популярности']].map(([value,label]) =>
+        <option selected={sort===value} value={link(category,1,{...filters,sort:value})}>{label}</option>)}
+    </select>
+  </div>
+  <script>
+    document.addEventListener('change', event => {
+      const field = event.target;
+      if (field instanceof HTMLSelectElement && field.id === 'sort-products') location.assign(field.value);
+    });
+  </script>
   {result.total === 0 ? (
     <div class="empty">
-      <h2>Ничего не нашлось</h2>
+      <h2>{saved ? 'В избранном ничего не найдено' : 'Ничего не нашлось'}</h2>
       <p class="muted">Попробуйте другое слово или откройте весь каталог.</p>
       <a class="btn btn-ghost" href="/#catalog">Сбросить поиск</a>
     </div>
@@ -74,15 +98,18 @@ const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextP
                 )}
               </a>
               <div class="card-body">
+                <Favorite client:load id={product.id} active={ids.includes(product.id)} filtered={saved} />
                 {product.category && <div class="article">{product.category}</div>}
                 <h2><a href={href}>{product.name}</a></h2>
                 <div class="sku">Артикул: {product.article}</div>
                 {product.description && <p class="muted clamp">{product.description}</p>}
                 <div class="price">{formatPrice(product.price)}</div>
+                {product.stock !== null && <small class="muted">{product.stock ? `В наличии · ${product.stock} шт.` : 'Нет в наличии'}</small>}
                 <AddToCart
                   client:visible
                   compact
                   product={{
+                    stock: product.stock,
                     id: product.id,
                     article: product.article,
                     name: product.name,

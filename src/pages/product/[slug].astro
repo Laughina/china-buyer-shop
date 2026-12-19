@@ -1,4 +1,6 @@
 ---
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+import Favorite from '../../components/Favorite';
 import AddToCart from '../../components/AddToCart';
 import ArticleCode from '../../components/ArticleCode';
 import Gallery from '../../components/Gallery';
@@ -38,13 +40,15 @@ const context = catalogQuery(params.get('cat') ?? '', params.get('q') ?? '', pag
             <a href={`/admin/products/${product.id}`}> Открыть в кабинете</a>
           </div>
         ) : null}
-        <ArticleCode client:load article={product.article} />
+        <div class="actions"><ArticleCode client:load article={product.article} /><Favorite client:load id={product.id} active={(Astro.cookies.get("lotus_saved")?.value || "").split(".").includes(String(product.id))} /></div>
         <h1 style="margin:0; letter-spacing:-0.04em; font-size:clamp(1.7rem, 3vw, 2.4rem);">{product.name}</h1>
         <div class="price" style="font-size:1.6rem;">{formatPrice(product.price)}</div>
         {product.description ? <p class="prose">{product.description}</p> : null}
-        <AddToCart
+        {product.stock !== null && <small class="muted">{product.stock ? `В наличии · ${product.stock} шт.` : 'Нет в наличии'}</small>}
+                <AddToCart
           client:load
           product={{
+                    stock: product.stock,
             id: product.id,
             article: product.article,
             name: product.name,

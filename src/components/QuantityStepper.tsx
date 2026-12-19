@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { MAX_QTY } from '../lib/constants';
 
-export default function QuantityStepper({ value, label, onCommit }: {
+export default function QuantityStepper({ value, label, onCommit, max = MAX_QTY }: {
   value: number;
+  max?: number;
   label: string;
   onCommit: (quantity: number) => void;
 }) {
@@ -10,7 +11,7 @@ export default function QuantityStepper({ value, label, onCommit }: {
 
   function commit() {
     if (draft !== null && /^\d+$/.test(draft)) {
-      const quantity = Math.min(MAX_QTY, Math.max(1, Number(draft)));
+      const quantity = Math.min(max, Math.max(1, Number(draft)));
       if (quantity !== value) onCommit(quantity);
     }
     setDraft(null);
@@ -32,7 +33,7 @@ export default function QuantityStepper({ value, label, onCommit }: {
           }
         }}
       />
-      <button type="button" aria-label="Больше" disabled={value >= MAX_QTY} onClick={() => onCommit(value + 1)}>+</button>
+      <button type="button" aria-label="Больше" disabled={value >= max} onClick={() => onCommit(value + 1)}>+</button>
     </div>
   );
 }
