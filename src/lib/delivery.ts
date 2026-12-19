@@ -30,9 +30,11 @@ export async function resolveDelivery(tx: Prisma.TransactionClient, input: unkno
     }
     return { deliveryMethod:'post', deliveryAddress:office.code + ', ' + office.address, deliveryFee, priorityFee };
   }
-  const address = typeof data.address === 'string' ? data.address.trim().replace(/\s+/g,' ') : '';
+  const flat = typeof data.flat==='string' ? data.flat.trim().replace(/\s+/g,' ') : '';
+  const address = typeof data.address === 'string' ? data.address.trim().replace(/\s+/g,' ').replace(/^(?:г\.? )?якутск[, ]+/i,'') : '';
+  if (flat.length>20 || address.length+(flat ? flat.length+6 : 0)>200) return {error:'Сократите адрес или номер квартиры'} as const;
   if (address.length < 5 || address.length > 200 || !/\d/.test(address) || !/[а-яёa-z]/i.test(address)) {
     return { error:'Укажите улицу и номер дома в Якутске' } as const;
   }
-  return { deliveryMethod:data.method, deliveryAddress:'Якутск, '+address, deliveryFee, priorityFee };
+  return { deliveryMethod:data.method, deliveryAddress:'Якутск, '+address+(flat?', кв. '+flat:''), deliveryFee, priorityFee };
 }

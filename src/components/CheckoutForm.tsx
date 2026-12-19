@@ -1,3 +1,4 @@
+import AddressField from './AddressField';
 import { useState } from 'react';
 import { ChevronDown, MapPin, Zap, Truck, Package } from 'lucide-react';
 import type { deliveryOptions } from '../lib/delivery';
@@ -18,6 +19,7 @@ type Quote = {
 export default function CheckoutForm({offices,rates}:Awaited<ReturnType<typeof deliveryOptions>>) {
   const [courier,setCourier]=useState(!offices.length);
   const [tariff,setTariff]=useState<'basic'|'fast'>('basic');
+  const [flat,setFlat]=useState('');
   const [address,setAddress]=useState('');
   const [showOffices,setShowOffices]=useState(false);
   const [officeId,setOfficeId]=useState(offices[0]?.id);
@@ -26,7 +28,7 @@ export default function CheckoutForm({offices,rates}:Awaited<ReturnType<typeof d
   const fee=courier ? rates[tariff] : 0;
   const priorityFee=priority ? rates.priority : 0;
   const delivery={method:courier?tariff:'post',priority,expectedFee:fee,expectedPriority:priorityFee,
-    ...(courier?{address}:{id:office?.id,revision:office?.revision})};
+    ...(courier?{address,flat}:{id:office?.id,revision:office?.revision})};
   const items = useCart();
   const [name, setName] = useState('');
   const [contact, setContact] = useState('');
@@ -121,8 +123,9 @@ export default function CheckoutForm({offices,rates}:Awaited<ReturnType<typeof d
                   {key==='basic'?'Базовый':'Быстрый'}<strong>{formatPrice(rates[key])}</strong>
                 </label>)}
               </div>
-              <label className="label">Адрес в Якутске
-                <input className="input" name="address" placeholder="Улица, дом, квартира" value={address} autoComplete="street-address" required minLength={5} maxLength={200} onChange={e=>setAddress(e.target.value)}/>
+              <AddressField value={address} onChange={setAddress}/>
+              <label className="label">Квартира
+                <input className="input" name="flat" placeholder="Необязательно" maxLength={20} value={flat} onChange={e=>setFlat(e.target.value)}/>
               </label>
               <small>Время доставки согласует байер.</small>
             </div> : <details className="pickup-select" onToggle={e=>setShowOffices(e.currentTarget.open)}>
