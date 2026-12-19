@@ -28,7 +28,7 @@ export default function CartView() {
             {item.image ? <img src={item.image} alt="" width="480" height="480" /> : <img className="line-fallback" src="/no-photo.svg" alt="Нет фото" width="72" height="72" />}
             <div style={{ minWidth: 0 }}>
               <strong style={{ overflowWrap: 'anywhere' }}>{item.name}</strong>
-              <div className="article">{item.article}</div>
+              <div className="sku">Артикул: {item.article}</div>
               <div>{formatPrice(item.price)} за шт.</div>
             </div>
             <div className="line-actions qty-row">

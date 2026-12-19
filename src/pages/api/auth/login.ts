@@ -5,12 +5,13 @@ import { safeNext, SESSION_COOKIE, sessionCookieOptions, signSession } from '../
 
 export const POST = api(async ({ request, cookies }) => {
   const body = await readBody(request);
-  const email = asString(body.email).trim().toLowerCase();
+  const login = asString(body.login ?? body.email).trim().toLowerCase();
+  const email = login === 'admin' ? 'admin@example.com' : login;
   const password = asString(body.password);
   const next = safeNext(asString(body.next) || '/admin');
   const user = email ? await getDb().user.findUnique({ where: { email } }) : null;
-  if (!user || !verifyPassword(password, user.passwordHash)) {
-    if (wantsJson(request)) return json({ error: 'Неверная почта или пароль' }, 401);
+  if (!user || (login === 'admin' && user.role !== 'admin') || !verifyPassword(password, user.passwordHash)) {
+    if (wantsJson(request)) return json({ error: 'Неверный логин или пароль' }, 401);
     return redirect(`/login?error=1&next=${encodeURIComponent(next)}`);
   }
   cookies.set(SESSION_COOKIE, signSession(user.id), sessionCookieOptions());

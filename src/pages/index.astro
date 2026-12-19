@@ -74,8 +74,9 @@ const hrefFor = (nextPage: number) => `/${catalogQuery(category, rawQuery, nextP
                 )}
               </a>
               <div class="card-body">
-                <div class="article">{product.category || product.article}</div>
+                {product.category && <div class="article">{product.category}</div>}
                 <h2><a href={href}>{product.name}</a></h2>
+                <div class="sku">Артикул: {product.article}</div>
                 {product.description && <p class="muted clamp">{product.description}</p>}
                 <div class="price">{formatPrice(product.price)}</div>
                 <AddToCart

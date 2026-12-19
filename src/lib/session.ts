@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Db } from './db';
 
-export const SESSION_COOKIE = 'session';
+export const SESSION_COOKIE = 'lotus_session';
 const WEEK = 60 * 60 * 24 * 7;
 
 export type SessionUser = {

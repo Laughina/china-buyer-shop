@@ -75,6 +75,7 @@ function CartDrawer({ items, onClose }: { items: CartItem[]; onClose: () => void
                 {item.image ? <img src={item.image} alt="" width="72" height="72" /> : <img className="line-fallback" src="/no-photo.svg" alt="Нет фото" width="72" height="72" />}
                 <div className="drawer-details">
                   <strong>{item.name}</strong>
+                  <div className="sku">Артикул: {item.article}</div>
                   <div className="muted">
                     {item.quantity} × {formatPrice(item.price)}
                   </div>

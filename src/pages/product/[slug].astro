@@ -1,5 +1,6 @@
 ---
 import AddToCart from '../../components/AddToCart';
+import ArticleCode from '../../components/ArticleCode';
 import Gallery from '../../components/Gallery';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { catalogExample } from '../../lib/catalog-photos';
@@ -37,7 +38,7 @@ const context = catalogQuery(params.get('cat') ?? '', params.get('q') ?? '', pag
             <a href={`/admin/products/${product.id}`}> Открыть в кабинете</a>
           </div>
         ) : null}
-        <div class="article">{product.article}</div>
+        <ArticleCode client:load article={product.article} />
         <h1 style="margin:0; letter-spacing:-0.04em; font-size:clamp(1.7rem, 3vw, 2.4rem);">{product.name}</h1>
         <div class="price" style="font-size:1.6rem;">{formatPrice(product.price)}</div>
         {product.description ? <p class="prose">{product.description}</p> : null}

@@ -1,7 +1,7 @@
 import { getDb } from '../src/lib/db';
 import type { ApiCtx, CookieJar } from '../src/lib/http';
 import { hashPassword } from '../src/lib/passwords';
-import { signSession } from '../src/lib/session';
+import { SESSION_COOKIE, signSession } from '../src/lib/session';
 
 export async function resetDb() {
   const db = getDb();
@@ -69,7 +69,7 @@ export function callApi(
   }
   const url = init.url ?? 'http://localhost/api';
   const request = new Request(url, { method: init.method ?? 'POST', headers, body });
-  const cookies = mockCookies(init.cookie ? { session: init.cookie } : {});
+  const cookies = mockCookies(init.cookie ? { [SESSION_COOKIE]: init.cookie } : {});
   return handler({
     request,
     cookies,

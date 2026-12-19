@@ -80,7 +80,9 @@ describe('вход и закрытые запросы', () => {
 
   it('логин отвечает одинаково на чужую почту и неверный пароль', async () => {
     await createUser('admin', 'admin@example.com');
-    const wrong = await callApi(login, { body: { email: 'admin@example.com', password: 'nope' } });
+    const alias = await callApi(login, { body: { login: 'admin', password: 'secret-pass' } });
+    expect(alias.status).toBe(200);
+    const wrong = await callApi(login, { body: { email: 'admin', password: 'nope' } });
     expect(wrong.status).toBe(401);
     const missing = await callApi(login, { body: { email: 'nobody@example.com', password: 'nope' } });
     expect(missing.status).toBe(401);

@@ -204,7 +204,7 @@ async function main() {
   }
 
   console.log(full ? 'Полные демо-данные готовы.' : 'Каталог готов. Термокружку для защиты создают на месте.');
-  console.log('Администратор: admin@example.com / admin123');
+  console.log('Администратор: admin / admin123');
   console.log('Оператор: operator@example.com / operator123');
   if (full && createdIds[0]) {
     const demo = await db.order.findUniqueOrThrow({ where: { id: createdIds[0] } });

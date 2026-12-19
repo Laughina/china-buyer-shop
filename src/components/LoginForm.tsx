@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { go } from '../lib/go';
 
 export default function LoginForm({ next }: { next: string }) {
-  const [email, setEmail] = useState('');
+  const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
@@ -15,11 +15,11 @@ export default function LoginForm({ next }: { next: string }) {
       const response = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ email, password, next }),
+        body: JSON.stringify({ login, password, next }),
       });
       const data = (await response.json()) as { error?: string; next?: string };
       if (!response.ok) {
-        setError(data.error || 'Неверная почта или пароль');
+        setError(data.error || 'Неверный логин или пароль');
         return;
       }
       await go(data.next || '/admin');
@@ -37,8 +37,8 @@ export default function LoginForm({ next }: { next: string }) {
       <p className="muted">Покупателям учётная запись не нужна — заказ оформляется с витрины.</p>
       {error ? <div className="banner banner-bad">{error}</div> : null}
       <label className="label">
-        Почта
-        <input className="input" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        Логин или почта
+        <input className="input" type="text" name="login" autoCapitalize="none" autoComplete="username" value={login} onChange={(event) => setLogin(event.target.value)} required />
       </label>
       <label className="label">
         Пароль
