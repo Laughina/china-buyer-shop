@@ -1,4 +1,5 @@
 ---
+import Footer from '../components/Footer.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Logo from '../components/Logo.astro';
@@ -29,7 +30,7 @@ function current(href: string) {
     <link rel="icon" href="/favicon.svg" />
     <ClientRouter />
   </head>
-  <body>
+  <body id="top">
     <a class="skip" href="#content">К содержимому</a>
     <div class="admin-shell">
       <aside class="side" aria-label="Разделы кабинета">
@@ -67,6 +68,7 @@ function current(href: string) {
         <slot />
       </div>
     </div>
+    <Footer />
     <Toaster client:load transition:persist="toasts" />
   </body>
 </html>

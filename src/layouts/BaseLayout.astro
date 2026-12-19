@@ -1,4 +1,5 @@
 ---
+import Footer from '../components/Footer.astro';
 import { ClientRouter } from 'astro:transitions';
 import '../styles/global.css';
 import Assistant from '../components/Assistant';
@@ -21,7 +22,7 @@ const path = Astro.url.pathname;
     <link rel="icon" href="/favicon.svg" />
     <ClientRouter />
   </head>
-  <body>
+  <body id="top">
     <a class="skip" href="#content">К содержимому</a>
     <div class="topbar">Доставка через байера · без онлайн-оплаты · заказ без регистрации</div>
     <header class="site-header">
@@ -46,9 +47,7 @@ const path = Astro.url.pathname;
     <main id="content" class="shell">
       <slot />
     </main>
-    <footer class="site-footer">
-      <div class="shell">Учебный магазин байера. Оплата на сайте не принимается: после заказа с вами свяжутся по указанному контакту. <a href="/photo-credits" style="text-decoration: underline;">Авторы фотографий</a></div>
-    </footer>
+    <Footer />
     {path !== "/login" && <Assistant client:load transition:persist="lotus-assistant" />}
     <Toaster client:load transition:persist="toasts" />
     <script>
