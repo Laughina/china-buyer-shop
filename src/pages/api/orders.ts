@@ -18,6 +18,7 @@ export const POST = api(async ({ request }) => {
   const result = await placeOrder(getDb(), {
     name: asString(body.name),
     contact: asString(body.contact),
+    delivery: body.delivery,
     items,
   });
 

@@ -47,7 +47,7 @@ function hrefFor(nextPage: number, status: string = active) {
     <div class="table">
       {result.orders.map((order) => (
         <a class="tr order-row" href={`/admin/orders/${order.id}`}>
-          <strong class="order-number">{order.number}</strong>
+          <strong class="order-number">{order.number} {order.priorityFee>0 && <span class="badge badge-amber">⚡ Приоритет</span>}</strong>
           <span class="order-buyer">{order.customerName}</span>
           <span class="order-contact muted">{order.contact}</span>
           <span class="order-total">{formatPrice(order.total)}</span>

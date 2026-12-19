@@ -1,4 +1,5 @@
 ---
+import DeliverySummary from '../../components/DeliverySummary';
 import CopyButton from '../../components/CopyButton';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { getDb } from '../../lib/db';
@@ -29,6 +30,7 @@ const badge =
           <span class={badge}>{statusLabel(order.status)}</span>
           <CopyButton client:load value={order.number} label="Скопировать номер" />
         </div>
+        <DeliverySummary order={order} />
         <p class="muted">{formatDate(order.createdAt)} · {order.customerName}</p>
         <div class="stack">
           {order.items.map((item) => (

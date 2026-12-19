@@ -7,6 +7,8 @@ export async function resetDb() {
   const db = getDb();
   await db.orderItem.deleteMany();
   await db.order.deleteMany();
+  await db.postOffice.deleteMany();
+  await db.deliverySettings.deleteMany();
   await db.productImage.deleteMany();
   await db.product.deleteMany();
   await db.user.deleteMany();
@@ -76,4 +78,9 @@ export function callApi(
     params: init.params ?? {},
     url: new URL(url),
   });
+}
+
+export async function postDelivery() {
+  const office=await getDb().postOffice.create({data:{code:'677000',address:'Якутск, тестовая 1',phone:'80000000000',hours:'9–18',lat:62,lng:129}});
+  return {method:'post',id:office.id,revision:office.revision,expectedFee:0,expectedPriority:0};
 }

@@ -496,3 +496,56 @@
 .catalog-card .save-item {position:absolute;top:.55rem;right:.55rem;z-index:2}
 .save-item[aria-pressed=true],.save-item:hover {color:var(--color-accent)}
 @media(max-width:640px){.catalog-card .save-item{left:.35rem;right:auto;top:.35rem}}
+
+/* Оформление и выбор способа получения */
+.purchase { display:grid; grid-template-columns: minmax(0,1.3fr) minmax(425px,1fr); gap:1.15rem; align-items:start; }
+.purchase-items { position:sticky; top:6rem; }
+.purchase .panel { border:0; border-radius:1.4rem; padding:1.3rem; }
+.purchase-form,.purchase-fields { min-width:0; margin:0; padding:0; border:0; }
+.purchase-fields,.postal-list,.postal-detail { display:grid; gap:.75rem; min-width:0; grid-template-columns:minmax(0,1fr); }
+.purchase h1,.purchase h2 { font-size:1.25rem; letter-spacing:-.03em; margin:0; }
+.purchase-row { display:flex; align-items:center; justify-content:space-between; gap:.5rem; color:var(--color-muted); font-size:.92rem; }
+.purchase-row h2,.grand { color:var(--color-ink); }
+.grand { font-size:1.3rem; }
+.purchase-item { display:grid; grid-template-columns:74px minmax(0,1fr) auto; gap:.95rem; align-items:center; padding-top:1rem; margin-top:1rem; border-top:1px solid var(--color-line); overflow-wrap:anywhere; }
+.purchase-item img { width:74px; aspect-ratio:1; object-fit:cover; border-radius:.9rem; }
+.purchase small { display:block; font-size:.82rem; color:var(--color-muted); line-height:1.45; margin-top:.25rem; }
+.purchase a,.postal-detail a:not(.btn) { text-decoration:underline; text-underline-offset:.2em; }
+.method-tabs,.rate-cards { display:grid;grid-template-columns:1fr 1fr;gap:.45rem; }
+.method-tabs { border-radius:1rem;background:#f3f4f7;padding:.25rem;margin:1rem 0;gap:.2rem; }
+.method-tabs button { display:flex;align-items:center;justify-content:center;gap:.4rem;font-size:.9rem;min-height:44px;border-radius:.8rem;cursor:pointer; }
+.method-tabs button[aria-pressed=true] { background:white;color:#ae1b18;box-shadow:0 2px 6px #2023310e;font-weight:650; }
+.rate-cards label { cursor:pointer; padding:.75rem; border-radius:1rem; border:1px solid var(--color-line); font-size:.9rem; }
+.rate-cards label:has(:checked) { background:#fff6f5; border-color:#cd3934; }
+.rate-cards strong { display:block;margin-top:.35rem; }
+.rate-cards input { margin-right:.4rem;accent-color:var(--color-accent); }
+.pickup-select { min-width:0; }
+.pickup-select summary { display:grid; grid-template-columns:auto 1fr auto; gap:.6rem; align-items:center;cursor:pointer;overflow-wrap:anywhere; }
+.pickup-select summary::-webkit-details-marker {display:none}
+.pickup-select summary svg { color:var(--color-muted); }
+.pickup-select[open] summary { margin-bottom:1rem; }
+.pickup-select[open] summary svg:last-child {transform:rotate(180deg)}
+.postal-list .input { min-width:0;max-width:100%;text-overflow:ellipsis; }
+.postal-list .label { min-width:0;grid-template-columns:minmax(0,1fr); }
+.postal-detail { font-size:.9rem;overflow-wrap:anywhere;justify-items:start; }
+.postal-detail strong { display:flex;gap:.3rem;align-items:center; }
+.postal-detail .actions { gap:.6rem 1rem; }
+.priority-choice { display:grid; grid-template-columns:auto 1fr auto auto;gap:.75rem;align-items:center;cursor:pointer;font-size:.93rem; }
+.priority-choice svg { color:#b8261d;fill:#ffd2af; }
+.priority-choice input { appearance:none; cursor:pointer; width:42px;height:25px;padding:3px;border-radius:20px;background:#d8dce2; }
+.priority-choice input::before { content:'';display:block;width:19px;height:19px;background:white;border-radius:50%;box-shadow:0 1px 3px #0001; }
+.priority-choice input:checked {background:var(--color-accent)}
+.priority-choice input:checked::before {transform:translateX(17px)}
+.purchase .order-submit {width:100%;justify-content:space-between;min-height:52px;padding-inline:1.25rem;border-radius:1rem;}
+@media(max-width:850px) {
+  .purchase { grid-template-columns:minmax(0,1fr);gap:.65rem; }
+  .purchase-items {position:static}
+  .purchase .panel {padding:1rem}
+  .purchase-item {grid-template-columns:52px minmax(0,1fr) auto;font-size:.9rem;gap:.6rem}
+  .priority-choice {gap:.5rem;font-size:.875rem}
+}
+@media(max-width:400px) {
+  .priority-choice {grid-template-columns:1fr auto auto}
+  .priority-choice svg,.method-tabs svg {display:none}
+  .rate-cards label {padding:.6rem;font-size:.84rem}
+}

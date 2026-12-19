@@ -1,0 +1,12 @@
+.geo-box {position:relative;isolation:isolate;width:100%;height:clamp(320px,44vh,510px);border-radius:1rem;overflow:hidden;background:#e8eff3}
+.geo-box.geo-wide {position:fixed;inset:0;z-index:5000;height:100dvh;border-radius:0}
+.geo-surface {height:100%;width:100%;background:linear-gradient(130deg,#dcecef,#edf2ee);font:14px/1.5 Inter,system-ui,sans-serif}
+.geo-surface .leaflet-popup-content {overflow-wrap:anywhere;line-height:1.55;margin:14px 22px 14px 16px}
+.geo-surface .leaflet-control-attribution {font-size:11px;max-width:100%;white-space:normal}
+.geo-surface .leaflet-marker-icon.geo-pin {display:grid;place-items:center;cursor:pointer;background:transparent}
+.geo-pin::before {content:"";width:21px;height:21px;border-radius:50%;border:3px solid white;box-shadow:0 2px 6px #112b4655;background:var(--pin)}
+.geo-pin.geo-selected::before,.geo-pin:hover::before,.geo-pin:focus-visible::before {box-shadow:0 0 0 4px var(--pin),0 0 0 8px #ffffffcc}
+.geo-tools {position:absolute;z-index:1001;top:10px;right:10px;display:grid;gap:6px}
+.geo-tools button {border:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:white;color:#163244;cursor:pointer;box-shadow:0 2px 8px #223a4a33}
+.geo-tools button:hover {background:#f1f5f6}
+.geo-notice {position:absolute;z-index:1001;bottom:25px;left:8px;max-width:calc(100% - 16px);background:#fffffff2;color:#263f4a;padding:6px 10px;border-radius:10px;font-size:12px;pointer-events:none}

@@ -1,3 +1,4 @@
+import DeliverySummary from './DeliverySummary';
 import { useState } from 'react';
 import { formatDate, formatPrice, statusLabel } from '../lib/format';
 
@@ -7,6 +8,10 @@ type PublicOrder = {
   total: number;
   createdAt: string;
   customerName: string;
+  deliveryMethod:string|null;
+  officeAddress:string|null;
+  deliveryFee:number;
+  priorityFee:number;
   items: Array<{ name: string; quantity: number; price: number; lineTotal: number }>;
 };
 
@@ -65,6 +70,7 @@ export default function OrderLookup({ initialNumber = '' }: { initialNumber?: st
           <p className="muted">
             {formatDate(order.createdAt)} · {order.customerName}
           </p>
+        <DeliverySummary order={order} />
           {order.items.map((item) => (
             <div key={`${item.name}-${item.price}`}>
               <strong>{item.name}</strong>

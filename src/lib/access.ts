@@ -6,6 +6,8 @@
 const ADMIN_ONLY = [
   '/admin/products',
   '/admin/import',
+  '/admin/delivery',
+  '/api/admin/delivery',
   '/admin/staff',
   '/api/admin/products',
   '/api/admin/uploads',

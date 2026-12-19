@@ -56,6 +56,10 @@ model Order {
   number       String      @unique
   customerName String
   contact      String
+  deliveryMethod  String?
+  deliveryAddress String?
+  deliveryFee     Int @default(0)
+  priorityFee     Int @default(0)
   status       String      @default("new")
   total        Int
   createdAt    DateTime    @default(now())
@@ -75,4 +79,23 @@ model OrderItem {
   price     Int
   quantity  Int
   lineTotal Int
+}
+
+model DeliverySettings {
+  id Int @id @default(1)
+  basic Int @default(199)
+  fast Int @default(299)
+  priority Int @default(99)
+}
+
+model PostOffice {
+  id       Int @id @default(autoincrement())
+  code     String @unique
+  address  String
+  hours    String
+  phone    String
+  lat      Float
+  lng      Float
+  active   Boolean @default(true)
+  revision Int @default(1)
 }

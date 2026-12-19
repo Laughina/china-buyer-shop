@@ -1,0 +1,28 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostOffices from '../components/PostOffices';
+import { deliveryOptions } from '../lib/delivery';
+import { formatPrice } from '../lib/format';
+const { offices,rates }=await deliveryOptions();
+---
+<BaseLayout title="Доставка и самовывоз">
+  <section class="stack" style="padding-block:2rem">
+    <h1>Доставка в Якутске</h1>
+    <div class="split">
+      <article class="panel stack">
+        <h2>Почта России · бесплатно</h2>
+        <PostOffices client:load offices={offices} />
+      </article>
+      <aside class="panel stack">
+        <h2>Курьер до двери</h2>
+        <p>Базовый · <strong>{formatPrice(rates.basic)}</strong></p>
+        <p>Быстрый · <strong>{formatPrice(rates.fast)}</strong></p>
+        <p class="muted">Стоимость указана за один заказ. Срок и время получения согласует байер.</p>
+        <p>Приоритетный заказ · +{formatPrice(rates.priority)}</p>
+        <p class="muted">Дополнительное внимание при обработке заказа. Услуга доступна и для самовывоза.</p>
+        <a class="btn btn-primary" href="/checkout">К оформлению</a>
+      </aside>
+    </div>
+    <p class="muted">Учебный магазин. Выбор отделения не создаёт отправление в Почте России. Перед визитом проверьте график на сайте почты.</p>
+  </section>
+</BaseLayout>

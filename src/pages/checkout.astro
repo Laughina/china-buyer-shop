@@ -1,10 +1,11 @@
 ---
+import { deliveryOptions } from '../lib/delivery';
 import CheckoutForm from '../components/CheckoutForm';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout title="Оформление заказа">
   <div style="padding: 1.2rem 0 2rem;">
-    <CheckoutForm client:load />
+    <CheckoutForm client:load {...await deliveryOptions()} />
   </div>
 </BaseLayout>

@@ -67,7 +67,7 @@ const leaders = sales ? await db.orderItem.groupBy({
       {recent.orders.length === 0 ? <p class="muted">Заказов пока нет.</p> : recent.orders.map((order) => (
         <a class="card order-card" href={`/admin/orders/${order.id}`}>
           <div class="actions">
-            <strong>{order.number}</strong>
+            <strong>{order.number} {order.priorityFee>0 && <span class="badge badge-amber">⚡ Приоритет</span>}</strong>
             <span class={order.status === 'new' ? 'badge badge-amber' : order.status === 'progress' ? 'badge badge-sea' : 'badge badge-moss'}>{statusLabel(order.status)}</span>
           </div>
           <div>{order.customerName} · {formatPrice(order.total)}</div>

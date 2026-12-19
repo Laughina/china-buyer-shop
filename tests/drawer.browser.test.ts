@@ -1,3 +1,4 @@
+import { postDelivery, resetDb } from './helpers';
 import { spawn, type ChildProcess } from 'node:child_process';
 import { openSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:net';
@@ -164,6 +165,8 @@ describe('панель корзины на весь экран', () => {
   it('синхронизирует оформление с панелью и другой вкладкой при редактировании количества', async () => {
     if (!page) throw new Error('нет страницы');
     const base = `http://127.0.0.1:${PORT}`;
+    await resetDb();
+    await postDelivery();
     await page.goto(base + '/checkout');
     await page.evaluate(() => {
       localStorage.setItem('lotus-cart', JSON.stringify([
@@ -178,7 +181,7 @@ describe('панель корзины на весь экран', () => {
     await drawer.getByRole('button', { name: 'Удалить из корзины: Кружка' }).click();
     await drawer.getByRole('button', { name: 'Закрыть' }).click();
     await page.getByRole('button', { name: /Заказать на 490/ }).waitFor();
-    expect(await page.locator('main aside').getByText('Кружка').count()).toBe(0);
+    expect(await page.locator('.purchase-items').getByText('Кружка').count()).toBe(0);
 
     const cart = await page.context().newPage();
     try {

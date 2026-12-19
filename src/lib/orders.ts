@@ -1,3 +1,4 @@
+import { resolveDelivery } from './delivery';
 import { randomBytes } from 'node:crypto';
 import type { Order, OrderItem, Prisma } from '@prisma/client';
 import { MAX_QTY, ORDER_STATUSES, PRICE_MAX, type OrderStatus } from './constants';
@@ -52,7 +53,7 @@ export function isOrderStatus(value: string): value is OrderStatus {
  */
 export async function placeOrder(
   db: Db,
-  input: { name: string; contact: string; items: CartLineInput[] },
+  input: { delivery?: unknown; name: string; contact: string; items: CartLineInput[] },
 ): Promise<PlaceOrderResult> {
   const name = input.name.trim().replace(/\s+/g, ' ');
   const contact = input.contact.trim();
@@ -65,13 +66,16 @@ export async function placeOrder(
   return db.$transaction(async (tx) => {
     const current = await quote(tx, merged.lines);
     if (!current.ok) return current;
+    const delivery = await resolveDelivery(tx,input.delivery);
+    if ('error' in delivery) return {ok:false as const,error:delivery.error!};
+    const total = current.total + delivery.deliveryFee + delivery.priorityFee;
     if (current.changed) {
       return {
         ok: false as const,
         needsConfirmation: true as const,
         lines: current.lines,
-        total: current.total,
-        previousTotal: current.previousTotal,
+        total,
+        previousTotal: current.previousTotal + delivery.deliveryFee + delivery.priorityFee,
       };
     }
 
@@ -88,7 +92,8 @@ export async function placeOrder(
         customerName: name,
         contact,
         status: 'new',
-        total: current.total,
+        total,
+        ...delivery,
         items: {
           create: current.lines.map((line) => ({
             productId: line.productId,
@@ -211,6 +216,10 @@ export function toPublicOrder(order: Order & { items: OrderItem[] }) {
     total: order.total,
     createdAt: order.createdAt,
     customerName: order.customerName,
+    deliveryMethod: order.deliveryMethod,
+    deliveryFee: order.deliveryFee,
+    priorityFee: order.priorityFee,
+    officeAddress: order.deliveryMethod === 'post' ? order.deliveryAddress : null,
     items: order.items.map((item) => ({
       name: item.name,
       article: item.article,

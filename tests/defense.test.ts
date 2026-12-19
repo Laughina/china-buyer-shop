@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDb } from '../src/lib/db';
 import { getOrderByNumber, placeOrder, toPublicOrder } from '../src/lib/orders';
 import { POST as createOrder } from '../src/pages/api/orders';
-import { callApi, resetDb } from './helpers';
+import { callApi, resetDb, postDelivery } from './helpers';
 
 async function mug(price = 790) {
   return getDb().product.create({
@@ -19,14 +19,15 @@ async function mug(price = 790) {
 }
 
 describe('сценарий защиты: цена и история заказа', () => {
-  beforeEach(resetDb);
+  let delivery: Awaited<ReturnType<typeof postDelivery>>;
+  beforeEach(async()=>{ await resetDb(); delivery=await postDelivery(); });
 
   it('две кружки по 790 дают 1580, после смены цены просит 1780 и не трогает старый заказ', async () => {
     const product = await mug();
     const db = getDb();
 
     const first = await placeOrder(db, {
-      name: 'Анна',
+      name: 'Анна', delivery,
       contact: 'buyer@example.com',
       items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
     });
@@ -38,7 +39,7 @@ describe('сценарий защиты: цена и история заказа
     await db.product.update({ where: { id: product.id }, data: { price: 890 } });
 
     const blocked = await placeOrder(db, {
-      name: 'Анна',
+      name: 'Анна', delivery,
       contact: 'buyer@example.com',
       items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
     });
@@ -50,7 +51,7 @@ describe('сценарий защиты: цена и история заказа
     expect(await db.order.count()).toBe(1);
 
     const second = await placeOrder(db, {
-      name: 'Борис',
+      name: 'Борис', delivery,
       contact: 'boris@example.com',
       items: [{ productId: product.id, quantity: 2, expectedPrice: blocked.lines[0]!.price }],
     });
@@ -74,7 +75,7 @@ describe('сценарий защиты: цена и история заказа
     const product = await mug(890);
     const order = (expectedPrice: number) => callApi(createOrder, {
       body: {
-        name: 'Анна',
+        name: 'Анна', delivery,
         contact: '+7 (999) 123-45-67',
         confirmPriceChange: true,
         items: [{ productId: product.id, quantity: 2, expectedPrice }],
@@ -104,7 +105,7 @@ describe('сценарий защиты: цена и история заказа
     const product = await mug();
     for (const contact of ['случайный текст', 'anna@', '12345', 'a@bad/domain.ru']) {
       const response = await callApi(createOrder, {
-        body: { name: 'Анна', contact, items: [{ productId: product.id, quantity: 1, expectedPrice: 790 }] },
+        body: { name: 'Анна', delivery, contact, items: [{ productId: product.id, quantity: 1, expectedPrice: 790 }] },
       });
       expect(response.status).toBe(400);
       expect((await response.json()).error).toMatch(/телефон|почт/);
@@ -123,7 +124,7 @@ describe('сценарий защиты: цена и история заказа
     expect(noName.ok).toBe(false);
 
     const badQty = await placeOrder(db, {
-      name: 'Анна',
+      name: 'Анна', delivery,
       contact: 'buyer@example.com',
       items: [{ productId: product.id, quantity: 0, expectedPrice: 790 }],
     });
@@ -131,7 +132,7 @@ describe('сценарий защиты: цена и история заказа
 
     await db.product.update({ where: { id: product.id }, data: { published: false } });
     const hidden = await placeOrder(db, {
-      name: 'Анна',
+      name: 'Анна', delivery,
       contact: 'buyer@example.com',
       items: [{ productId: product.id, quantity: 1, expectedPrice: 790 }],
     });
@@ -145,7 +146,7 @@ describe('сценарий защиты: цена и история заказа
     const product = await mug();
     const response = await callApi(createOrder, {
       body: {
-        name: 'Анна',
+        name: 'Анна', delivery,
         contact: 'buyer@example.com',
         items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
       },
@@ -157,7 +158,7 @@ describe('сценарий защиты: цена и история заказа
     await getDb().product.update({ where: { id: product.id }, data: { price: 890 } });
     const changed = await callApi(createOrder, {
       body: {
-        name: 'Анна',
+        name: 'Анна', delivery,
         contact: 'buyer@example.com',
         items: [{ productId: product.id, quantity: 2, expectedPrice: 790 }],
       },

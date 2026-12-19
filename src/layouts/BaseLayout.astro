@@ -37,6 +37,7 @@ const path = Astro.url.pathname;
         <nav class="nav" aria-label="Основное меню">
           <ResponsiveMenu variant="store" label="Меню магазина">
             <a href="/" aria-current={path === '/' ? 'page' : undefined}>Каталог</a>
+            <a href="/delivery" aria-current={path === "/delivery" ? "page" : undefined}>Доставка</a>
             <a href="/order" aria-current={path.startsWith('/order') ? 'page' : undefined}>Статус заказа</a>
             <a href={user ? '/admin' : '/login'}>{user ? 'Кабинет байера' : 'Вход для байера'}</a>
           </ResponsiveMenu>
